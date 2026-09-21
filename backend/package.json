@@ -1,0 +1,46 @@
+{
+  "name": "vicedrift-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test:ingest": "tsx scripts/ingest.ts",
+    "test:db": "tsx scripts/test-db.ts",
+    "test:query": "tsx scripts/test-query.ts",
+    "test:rag": "tsx scripts/test-rag.ts",
+    "test:generation": "tsx orchestrate/scripts/test-generation.ts",
+    "test:prompt": "tsx orchestrate/scripts/test-prompt.ts",
+    "test:input-guardrail": "tsx orchestrate/scripts/test-input-guardrail.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:chat": "vitest run tests/chat",
+    "test:auth": "vitest run tests/auth",
+    "test:projects": "vitest run tests/projects",
+    "test:research": "vitest run tests/research",
+    "test:ideas": "vitest run tests/ideas",
+    "test:screenplays": "vitest run tests/screenplays",
+    "test:activity": "vitest run tests/activity"
+    
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.3.0",
+    "@fastify/jwt": "^10.2.2",
+    "argon2": "^0.45.1",
+    "cheerio": "^1.2.0",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.12.1",
+    "openai": "^7.8.0",
+    "pg": "^8.16.3",
+    "rss-parser": "^3.13.0",
+    "tiktoken": "^1.0.22"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.0",
+    "@types/pg": "^8.15.5",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}
