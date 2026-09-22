@@ -1,5 +1,3 @@
-// domains/research/research.repository.ts
-
 import { Pool } from "pg";
 
 import { env } from "../../src/config/env.js";
@@ -57,7 +55,9 @@ export async function createResearch(
     );
   }
 
-  return mapRowToResearch(result.rows[0]);
+  return mapRowToResearch(
+    result.rows[0]
+  );
 }
 
 export async function findResearchById(
@@ -88,7 +88,9 @@ export async function findResearchById(
     return null;
   }
 
-  return mapRowToResearch(result.rows[0]);
+  return mapRowToResearch(
+    result.rows[0]
+  );
 }
 
 export async function findResearchByProjectId(
@@ -116,7 +118,9 @@ export async function findResearchByProjectId(
     ]
   );
 
-  return result.rows.map(mapRowToResearch);
+  return result.rows.map(
+    mapRowToResearch
+  );
 }
 
 export async function updateResearchResult(
@@ -154,7 +158,55 @@ export async function updateResearchResult(
     );
   }
 
-  return mapRowToResearch(result.rows[0]);
+  return mapRowToResearch(
+    result.rows[0]
+  );
+}
+
+export async function hasIdeasLinkedToResearch(
+  researchId: string,
+  userId: string
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      SELECT 1
+      FROM ideas i
+      INNER JOIN research r
+        ON r.id = i.research_id
+      WHERE i.research_id = $1
+        AND r.user_id = $2
+      LIMIT 1
+    `,
+    [
+      researchId,
+      userId,
+    ]
+  );
+
+  return result.rowCount !== 0;
+}
+
+export async function deleteResearch(
+  id: string,
+  userId: string
+): Promise<void> {
+  const result = await pool.query(
+    `
+      DELETE FROM research
+      WHERE id = $1
+        AND user_id = $2
+    `,
+    [
+      id,
+      userId,
+    ]
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error(
+      "Research not found."
+    );
+  }
 }
 
 function mapRowToResearch(

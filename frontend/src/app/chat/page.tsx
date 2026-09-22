@@ -20,6 +20,8 @@ import type {
   ChatSource,
 } from "@/types/chat";
 
+import { getAllProjects } from "@/services/project.service";
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -66,6 +68,9 @@ export default function ChatPage() {
 
   const [conversationsLoading, setConversationsLoading] =
     useState(false);
+
+  const [projectNames, setProjectNames] =
+    useState<Record<string, string>>({});
 
   useEffect(() => {
     const prompt =
@@ -171,6 +176,29 @@ export default function ChatPage() {
     }
 
     loadConversations();
+  }, []);
+
+  useEffect(() => {
+    async function loadProjectNames() {
+      try {
+        const projects =
+          await getAllProjects();
+
+        const names = Object.fromEntries(
+          projects.map((project) => [
+            project.id,
+            project.name,
+          ])
+        );
+
+        setProjectNames(names);
+      } catch {
+        // Não bloqueia o chat.
+        // Se falhar, usamos o ID como fallback.
+      }
+    }
+
+    loadProjectNames();
   }, []);
 
   async function handleSubmit(
@@ -333,7 +361,9 @@ export default function ChatPage() {
           </p>
           {activeProjectId ? (
             <div className="mt-3 inline-flex rounded-full border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1 text-xs text-fuchsia-300">
-              Project context · Project {activeProjectId}
+              Project context ·{" "}
+              {projectNames[activeProjectId] ??
+                `Project ${activeProjectId}`}
             </div>
           ) : (
             <div className="mt-3 inline-flex rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-500">
@@ -393,12 +423,15 @@ export default function ChatPage() {
                         `Conversation ${conversation.id}`}
                     </span>
 
-                    <span className="mt-1 block text-xs text-zinc-600">
+                    <span className="mt-1 block truncate text-xs text-zinc-600">
                       {conversation.projectId
-                        ? `Project chat · Project ${conversation.projectId}`
+                        ? `Project chat · ${projectNames[
+                        conversation.projectId
+                        ] ??
+                        `Project ${conversation.projectId}`
+                        }`
                         : "General chat"}
                     </span>
-
                     <span className="mt-1 block text-xs text-zinc-700">
                       {new Date(
                         conversation.updatedAt

@@ -24,10 +24,17 @@ import {
 
 import {
   createResearch,
+  deleteResearch,
   findResearchById,
   findResearchByProjectId,
+  hasIdeasLinkedToResearch,
   updateResearchResult,
 } from "../../domains/researchs/research.repository.js";
+
+import {
+  createIdea,
+  deleteIdea,
+} from "../../domains/ideas/idea.repository.js";
 
 const cleanupPool = new Pool({
   connectionString: env.DATABASE_URL,
@@ -274,6 +281,7 @@ describe("research.repository", () => {
         query: "Protected research",
       });
 
+
     await expect(
       updateResearchResult({
         id: research.id,
@@ -296,5 +304,133 @@ describe("research.repository", () => {
     );
 
     expect(unchanged?.result).toBeNull();
+  });
+
+  it("returns false when research has no linked ideas", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Research without linked ideas",
+      });
+
+    const hasLinkedIdeas =
+      await hasIdeasLinkedToResearch(
+        research.id,
+        userAId
+      );
+
+    expect(hasLinkedIdeas).toBe(false);
+  });
+
+  it("does not expose linked ideas check to another user", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Protected linked ideas check",
+      });
+
+    const hasLinkedIdeas =
+      await hasIdeasLinkedToResearch(
+        research.id,
+        userBId
+      );
+
+    expect(hasLinkedIdeas).toBe(false);
+  });
+
+  it("deletes research owned by the user", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Research delete test",
+      });
+
+    await deleteResearch(
+      research.id,
+      userAId
+    );
+
+    const deleted =
+      await findResearchById(
+        research.id,
+        userAId
+      );
+
+    expect(deleted).toBeNull();
+  });
+
+  it("does not allow another user to delete research", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Protected research delete",
+      });
+
+    await expect(
+      deleteResearch(
+        research.id,
+        userBId
+      )
+    ).rejects.toThrow(
+      "Research not found."
+    );
+
+    const existing =
+      await findResearchById(
+        research.id,
+        userAId
+      );
+
+    expect(existing).not.toBeNull();
+  });
+
+  it("throws when deleting a research that does not exist", async () => {
+    await expect(
+      deleteResearch(
+        "999999999",
+        userAId
+      )
+    ).rejects.toThrow(
+      "Research not found."
+    );
+  });
+
+  it("returns true when research has a linked idea", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Research with linked idea",
+      });
+
+    const idea =
+      await createIdea({
+        userId: userAId,
+        projectId: projectAId,
+        researchId: research.id,
+        title: "Linked Research Idea",
+        description:
+          "Idea linked to research for repository test.",
+        type: "other",
+      });
+
+    try {
+      const hasLinkedIdeas =
+        await hasIdeasLinkedToResearch(
+          research.id,
+          userAId
+        );
+
+      expect(hasLinkedIdeas).toBe(true);
+    } finally {
+      await deleteIdea(
+        idea.id,
+        userAId
+      );
+    }
   });
 });

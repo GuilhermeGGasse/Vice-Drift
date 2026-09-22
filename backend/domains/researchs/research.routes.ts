@@ -4,6 +4,7 @@ import { requireAuth } from "../../services/auth/auth.guard.js";
 
 import {
   createAndProcessResearch,
+  deleteResearchById,
   getResearchById,
   getResearchByProjectId,
 } from "./research.service.js";
@@ -25,12 +26,9 @@ interface ResearchParams {
 export async function researchRoutes(
   fastify: FastifyInstance
 ): Promise<void> {
-  /**
-   * GET /projects/:projectId/research
-   *
-   * Lista as pesquisas de um projeto do usuário autenticado.
-   */
-  fastify.get<{ Params: { projectId: string } }>(
+  fastify.get<{
+    Params: { projectId: string };
+  }>(
     "/projects/:projectId/research",
     {
       preHandler: requireAuth,
@@ -43,31 +41,33 @@ export async function researchRoutes(
             request.user.userId
           );
 
-        return reply.status(200).send(research);
+        return reply
+          .status(200)
+          .send(research);
       } catch (error) {
         request.log.error(error);
 
         return reply.status(500).send({
-          error: "Failed to retrieve project research.",
+          error:
+            "Failed to retrieve project research.",
         });
       }
     }
   );
 
-  /**
-   * POST /research
-   *
-   * Cria uma pesquisa, executa o fluxo de IA
-   * e persiste o resultado.
-   */
-  fastify.post<{ Body: CreateResearchBody }>(
+  fastify.post<{
+    Body: CreateResearchBody;
+  }>(
     "/research",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
-      const projectId = request.body?.projectId;
-      const query = request.body?.query;
+      const projectId =
+        request.body?.projectId;
+
+      const query =
+        request.body?.query;
 
       if (
         typeof projectId !== "string" ||
@@ -76,19 +76,27 @@ export async function researchRoutes(
         !query.trim()
       ) {
         return reply.status(400).send({
-          error: "projectId and query are required.",
+          error:
+            "projectId and query are required.",
         });
       }
 
       try {
         const research =
           await createAndProcessResearch({
-            userId: request.user.userId,
-            projectId: projectId.trim(),
-            query: query.trim(),
+            userId:
+              request.user.userId,
+
+            projectId:
+              projectId.trim(),
+
+            query:
+              query.trim(),
           });
 
-        return reply.status(201).send(research);
+        return reply
+          .status(201)
+          .send(research);
       } catch (error) {
         request.log.error(error);
 
@@ -118,7 +126,8 @@ export async function researchRoutes(
             )
           ) {
             return reply.status(404).send({
-              error: "Project not found.",
+              error:
+                "Project not found.",
             });
           }
         }
@@ -131,18 +140,16 @@ export async function researchRoutes(
     }
   );
 
-  /**
-   * GET /research/:id
-   *
-   * Recupera uma pesquisa já persistida.
-   */
-  fastify.get<{ Params: ResearchParams }>(
+  fastify.get<{
+    Params: ResearchParams;
+  }>(
     "/research/:id",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
-      const { id } = request.params;
+      const { id } =
+        request.params;
 
       try {
         const research =
@@ -153,16 +160,73 @@ export async function researchRoutes(
 
         if (!research) {
           return reply.status(404).send({
-            error: "Research not found.",
+            error:
+              "Research not found.",
           });
         }
 
-        return reply.status(200).send(research);
+        return reply
+          .status(200)
+          .send(research);
       } catch (error) {
         request.log.error(error);
 
         return reply.status(500).send({
-          error: "Failed to retrieve research.",
+          error:
+            "Failed to retrieve research.",
+        });
+      }
+    }
+  );
+
+  fastify.delete<{
+    Params: ResearchParams;
+  }>(
+    "/research/:id",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { id } =
+        request.params;
+
+      try {
+        await deleteResearchById(
+          id,
+          request.user.userId
+        );
+
+        return reply
+          .status(204)
+          .send();
+      } catch (error) {
+        request.log.error(error);
+
+        if (error instanceof Error) {
+          if (
+            error.message ===
+            "Research not found."
+          ) {
+            return reply.status(404).send({
+              error:
+                error.message,
+            });
+          }
+
+          if (
+            error.message ===
+            "Research cannot be deleted because it has linked ideas."
+          ) {
+            return reply.status(409).send({
+              error:
+                error.message,
+            });
+          }
+        }
+
+        return reply.status(500).send({
+          error:
+            "Failed to delete research.",
         });
       }
     }

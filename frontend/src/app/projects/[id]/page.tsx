@@ -720,6 +720,7 @@ export default function ProjectPage() {
         <ProjectHeader
           projectId={project.id}
           projectName={project.name}
+          onProjectUpdated={setProject}
         />
 
         <div className="mb-6 flex justify-end">

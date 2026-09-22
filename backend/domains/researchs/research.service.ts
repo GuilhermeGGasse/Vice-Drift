@@ -1,10 +1,10 @@
-// domains/research/research.service.ts
-
 import {
   createResearch,
+  deleteResearch,
   findResearchById,
-  updateResearchResult,
   findResearchByProjectId,
+  hasIdeasLinkedToResearch,
+  updateResearchResult,
 } from "./research.repository.js";
 
 import { runOrchestrator } from "../../orchestrate/orchestrator/orchestrator.service.js";
@@ -17,12 +17,11 @@ import type {
 export async function createAndProcessResearch(
   input: CreateResearchInput
 ): Promise<Research> {
-  // 1. Cria a research como pending.
-  // O repository também valida se o projeto pertence ao usuário.
-  const research = await createResearch(input);
+  const research = await createResearch(
+    input
+  );
 
   try {
-    // 2. Marca como processing.
     await updateResearchResult({
       id: research.id,
       userId: input.userId,
@@ -30,16 +29,15 @@ export async function createAndProcessResearch(
       status: "processing",
     });
 
-    // 3. Executa a pesquisa usando a camada ORCHESTRATE.
-    const orchestrationResult = await runOrchestrator({
-      type: "research",
-      input: research.query,
-      useRag: true,
-      topK: 5,
-      projectId: research.projectId,
-    });
+    const orchestrationResult =
+      await runOrchestrator({
+        type: "research",
+        input: research.query,
+        useRag: true,
+        topK: 5,
+        projectId: research.projectId,
+      });
 
-    // 4. Persiste o resultado final.
     return await updateResearchResult({
       id: research.id,
       userId: input.userId,
@@ -47,7 +45,6 @@ export async function createAndProcessResearch(
       status: "completed",
     });
   } catch (error) {
-    // 5. Em caso de erro, marca como failed.
     await updateResearchResult({
       id: research.id,
       userId: input.userId,
@@ -75,6 +72,40 @@ export async function getResearchByProjectId(
 ): Promise<Research[]> {
   return findResearchByProjectId(
     projectId,
+    userId
+  );
+}
+
+export async function deleteResearchById(
+  id: string,
+  userId: string
+): Promise<void> {
+  const research =
+    await findResearchById(
+      id,
+      userId
+    );
+
+  if (!research) {
+    throw new Error(
+      "Research not found."
+    );
+  }
+
+  const hasLinkedIdeas =
+    await hasIdeasLinkedToResearch(
+      id,
+      userId
+    );
+
+  if (hasLinkedIdeas) {
+    throw new Error(
+      "Research cannot be deleted because it has linked ideas."
+    );
+  }
+
+  await deleteResearch(
+    id,
     userId
   );
 }

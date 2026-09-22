@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getAllProjects } from "@/services/project.service";
-import { getResearchByProjectId } from "@/services/research.service";
+import {
+  deleteResearch,
+  getResearchByProjectId,
+} from "@/services/research.service";
 
 import type { Project } from "@/types/project";
 import type { Research } from "@/types/research";
@@ -22,6 +25,9 @@ export default function ResearchPage() {
     useState(true);
 
   const [error, setError] =
+    useState<string | null>(null);
+
+  const [successMessage, setSuccessMessage] =
     useState<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +78,42 @@ export default function ResearchPage() {
     loadResearch();
   }, []);
 
+  async function handleDeleteResearch(
+    id: string
+  ) {
+    const confirmed = window.confirm(
+      "Delete this research?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError(null);
+      setSuccessMessage(null);
+
+      await deleteResearch(id);
+
+      setItems((current) =>
+        current.filter(
+          ({ research }) =>
+            research.id !== id
+        )
+      );
+
+      setSuccessMessage(
+        "Research deleted successfully."
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete research."
+      );
+    }
+  }
+
   return (
     <main className="px-8 py-10">
       <div className="mx-auto max-w-6xl">
@@ -88,6 +130,11 @@ export default function ResearchPage() {
         {error && (
           <p className="mb-6 text-sm text-red-400">
             {error}
+          </p>
+        )}
+        {successMessage && (
+          <p className="mb-6 text-sm text-zinc-300">
+            {successMessage}
           </p>
         )}
 
@@ -121,9 +168,23 @@ export default function ResearchPage() {
                       </Link>
                     </div>
 
-                    <span className="text-xs uppercase text-zinc-500">
-                      {research.status}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="text-xs uppercase text-zinc-500">
+                        {research.status}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDeleteResearch(
+                            research.id
+                          )
+                        }
+                        className="text-xs text-red-500 transition hover:text-red-400"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
 
                   {research.result && (
