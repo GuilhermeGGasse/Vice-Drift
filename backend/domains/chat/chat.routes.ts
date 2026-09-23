@@ -4,8 +4,10 @@ import { requireAuth } from "../../services/auth/auth.guard.js";
 
 import {
   chatService,
-  getChatConversations,
+  deleteFreeChatConversation,
   getChatConversationMessages,
+  getChatConversations,
+  renameChatConversation,
 } from "./chat.service.js";
 
 import {
@@ -105,7 +107,7 @@ export async function chatRoutes(
         if (error instanceof Error) {
           if (
             error.message ===
-              "Message is required." ||
+            "Message is required." ||
             error.message.includes(
               "maximum length"
             )
@@ -203,7 +205,7 @@ export async function chatRoutes(
         if (
           error instanceof Error &&
           error.message ===
-            "Chat conversation not found."
+          "Chat conversation not found."
         ) {
           return reply.status(404).send({
             error: error.message,
@@ -213,6 +215,135 @@ export async function chatRoutes(
         return reply.status(500).send({
           error:
             "Failed to retrieve chat conversation messages.",
+        });
+      }
+    }
+  );
+  fastify.patch<{
+    Params: {
+      id: string;
+    };
+    Body: {
+      title: string;
+    };
+  }>(
+    "/chat/conversations/:id",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const title = request.body?.title;
+
+      if (
+        typeof title !== "string" ||
+        !title.trim()
+      ) {
+        return reply.status(400).send({
+          error: "Chat title is required.",
+        });
+      }
+
+      try {
+        const conversation =
+          await renameChatConversation(
+            id,
+            request.user.userId,
+            title
+          );
+
+        return reply
+          .status(200)
+          .send(conversation);
+      } catch (error) {
+        request.log.error(error);
+
+        if (error instanceof Error) {
+          if (
+            error.message ===
+            "Chat conversation not found."
+          ) {
+            return reply.status(404).send({
+              error: error.message,
+            });
+          }
+
+          if (
+            error.message ===
+            "Project chat conversations cannot be renamed."
+          ) {
+            return reply.status(409).send({
+              error: error.message,
+            });
+          }
+
+          if (
+            error.message ===
+            "Chat title is required." ||
+            error.message.includes(
+              "maximum length"
+            )
+          ) {
+            return reply.status(400).send({
+              error: error.message,
+            });
+          }
+        }
+
+        return reply.status(500).send({
+          error:
+            "Failed to rename chat conversation.",
+        });
+      }
+    }
+  );
+  fastify.delete<{
+    Params: {
+      id: string;
+    };
+  }>(
+    "/chat/conversations/:id",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+
+      try {
+        await deleteFreeChatConversation(
+          id,
+          request.user.userId
+        );
+
+        return reply
+          .status(204)
+          .send();
+      } catch (error) {
+        request.log.error(error);
+
+        if (error instanceof Error) {
+          if (
+            error.message ===
+            "Chat conversation not found."
+          ) {
+            return reply.status(404).send({
+              error: error.message,
+            });
+          }
+
+          if (
+            error.message ===
+            "Project chat conversations cannot be deleted."
+          ) {
+            return reply.status(409).send({
+              error: error.message,
+            });
+          }
+        }
+
+        return reply.status(500).send({
+          error:
+            "Failed to delete chat conversation.",
         });
       }
     }

@@ -250,6 +250,68 @@ export async function touchChatConversation(
   }
 }
 
+export async function updateChatConversationTitle(
+  id: string,
+  userId: string,
+  title: string
+): Promise<ChatConversation> {
+  const result = await pool.query(
+    `
+      UPDATE chat_conversations
+      SET title = $3
+      WHERE id = $1
+        AND user_id = $2
+      RETURNING
+        id,
+        user_id,
+        project_id,
+        title,
+        summary,
+        summarized_through_message_id,
+        created_at,
+        updated_at
+    `,
+    [
+      id,
+      userId,
+      title,
+    ]
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error(
+      "Chat conversation not found."
+    );
+  }
+
+  return mapRowToConversation(
+    result.rows[0]
+  );
+}
+
+export async function deleteChatConversation(
+  id: string,
+  userId: string
+): Promise<void> {
+  const result = await pool.query(
+    `
+      DELETE FROM chat_conversations
+      WHERE id = $1
+        AND user_id = $2
+    `,
+    [
+      id,
+      userId,
+    ]
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error(
+      "Chat conversation not found."
+    );
+  }
+}
+
 export async function findChatConversationsByUserId(
   userId: string
 ): Promise<ChatConversation[]> {

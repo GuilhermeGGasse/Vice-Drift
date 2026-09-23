@@ -41,9 +41,15 @@ import {
 
 import {
   createAndProcessResearch,
+  deleteResearchById,
   getResearchById,
   getResearchByProjectId,
 } from "../../domains/researchs/research.service.js";
+
+import {
+  createIdea,
+  deleteIdea,
+} from "../../domains/ideas/idea.repository.js";
 
 const cleanupPool = new Pool({
   connectionString: env.DATABASE_URL,
@@ -354,5 +360,108 @@ describe("research.service", () => {
       );
 
     expect(results).toEqual([]);
+  });
+  it("deletes research without linked ideas", async () => {
+    const research =
+      await createAndProcessResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Research service delete test",
+      });
+
+    await deleteResearchById(
+      research.id,
+      userAId
+    );
+
+    const deleted =
+      await findResearchById(
+        research.id,
+        userAId
+      );
+
+    expect(deleted).toBeNull();
+  });
+
+  it("does not allow another user to delete research", async () => {
+    const research =
+      await createAndProcessResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Protected service research delete",
+      });
+
+    await expect(
+      deleteResearchById(
+        research.id,
+        userBId
+      )
+    ).rejects.toThrow(
+      "Research not found."
+    );
+
+    const existing =
+      await findResearchById(
+        research.id,
+        userAId
+      );
+
+    expect(existing).not.toBeNull();
+  });
+
+  it("throws when deleting research that does not exist", async () => {
+    await expect(
+      deleteResearchById(
+        "999999999",
+        userAId
+      )
+    ).rejects.toThrow(
+      "Research not found."
+    );
+  });
+
+  it("does not delete research with linked ideas", async () => {
+    const research =
+      await createAndProcessResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query:
+          "Research service linked idea delete test",
+      });
+
+    const idea =
+      await createIdea({
+        userId: userAId,
+        projectId: projectAId,
+        researchId: research.id,
+        title: "Linked Idea",
+        description:
+          "Idea linked to research for delete protection test.",
+        type: "other",
+      });
+
+    try {
+      await expect(
+        deleteResearchById(
+          research.id,
+          userAId
+        )
+      ).rejects.toThrow(
+        "Research cannot be deleted because it has linked ideas."
+      );
+
+      const existing =
+        await findResearchById(
+          research.id,
+          userAId
+        );
+
+      expect(existing).not.toBeNull();
+    } finally {
+      await deleteIdea(
+        idea.id,
+        userAId
+      );
+    }
   });
 });

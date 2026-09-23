@@ -44,6 +44,11 @@ import {
   OutOfDomainError,
 } from "../../orchestrate/errors/domain.errors.js";
 
+import {
+  createIdea,
+  deleteIdea,
+} from "../../domains/ideas/idea.repository.js";
+
 const server = buildServer();
 
 const cleanupPool = new Pool({
@@ -484,6 +489,154 @@ describe("research.routes", () => {
       url:
         `/projects/${projectAId}/research`,
     });
+
+    expect(response.statusCode).toBe(401);
+  });
+  it("deletes owned research without linked ideas", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query: "Research route delete test",
+      });
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: `/research/${research.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(204);
+
+    const getResponse = await server.inject({
+      method: "GET",
+      url: `/research/${research.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(getResponse.statusCode).toBe(404);
+  });
+
+  it("returns 404 when deleting nonexistent research", async () => {
+    const response = await server.inject({
+      method: "DELETE",
+      url: "/research/999999999",
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Research not found.",
+    });
+  });
+
+  it("returns 404 when another user tries to delete research", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query:
+          "Protected research route delete",
+      });
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: `/research/${research.id}`,
+      headers: {
+        authorization: `Bearer ${tokenB}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Research not found.",
+    });
+
+    const ownerResponse =
+      await server.inject({
+        method: "GET",
+        url: `/research/${research.id}`,
+        headers: {
+          authorization: `Bearer ${tokenA}`,
+        },
+      });
+
+    expect(ownerResponse.statusCode).toBe(200);
+  });
+
+  it("returns 409 when research has linked ideas", async () => {
+    const research =
+      await createResearch({
+        userId: userAId,
+        projectId: projectAId,
+        query:
+          "Research route linked idea delete",
+      });
+
+    const idea =
+      await createIdea({
+        userId: userAId,
+        projectId: projectAId,
+        researchId: research.id,
+        title: "Linked Route Idea",
+        description:
+          "Idea linked to research for route delete protection.",
+        type: "other",
+      });
+
+    try {
+      const response =
+        await server.inject({
+          method: "DELETE",
+          url: `/research/${research.id}`,
+          headers: {
+            authorization:
+              `Bearer ${tokenA}`,
+          },
+        });
+
+      expect(response.statusCode).toBe(409);
+
+      expect(response.json()).toEqual({
+        error:
+          "Research cannot be deleted because it has linked ideas.",
+      });
+
+      const getResponse =
+        await server.inject({
+          method: "GET",
+          url: `/research/${research.id}`,
+          headers: {
+            authorization:
+              `Bearer ${tokenA}`,
+          },
+        });
+
+      expect(
+        getResponse.statusCode
+      ).toBe(200);
+    } finally {
+      await deleteIdea(
+        idea.id,
+        userAId
+      );
+    }
+  });
+
+  it("requires authentication to delete research", async () => {
+    const response =
+      await server.inject({
+        method: "DELETE",
+        url: "/research/1",
+      });
 
     expect(response.statusCode).toBe(401);
   });

@@ -3,11 +3,13 @@ import { runOrchestrator } from "../../orchestrate/orchestrator/orchestrator.ser
 import {
   createChatConversation,
   createChatMessage,
+  deleteChatConversation,
   findChatConversationById,
   findChatConversationsByUserId,
   findChatMessagesByConversationId,
   findRecentChatMessages,
   touchChatConversation,
+  updateChatConversationTitle,
 } from "./chat.repository.js";
 
 import {
@@ -32,6 +34,8 @@ const MAX_MESSAGE_LENGTH = 4000;
 const MAX_HISTORY_MESSAGES = 12;
 
 const MAX_HISTORY_MESSAGE_LENGTH = 4000;
+
+const MAX_CHAT_TITLE_LENGTH = 120;
 
 interface ChatServiceInput extends ChatRequest {
   userId: string;
@@ -138,6 +142,81 @@ function buildContextualInput(
   }
 
   return sections.join("\n\n");
+}
+
+export async function renameChatConversation(
+  conversationId: string,
+  userId: string,
+  title: string
+): Promise<ChatConversation> {
+  const normalizedTitle = title.trim();
+
+  if (!normalizedTitle) {
+    throw new Error(
+      "Chat title is required."
+    );
+  }
+
+  if (
+    normalizedTitle.length >
+    MAX_CHAT_TITLE_LENGTH
+  ) {
+    throw new Error(
+      `Chat title exceeds the maximum length of ${MAX_CHAT_TITLE_LENGTH} characters.`
+    );
+  }
+
+  const conversation =
+    await findChatConversationById(
+      conversationId,
+      userId
+    );
+
+  if (!conversation) {
+    throw new Error(
+      "Chat conversation not found."
+    );
+  }
+
+  if (conversation.projectId !== null) {
+    throw new Error(
+      "Project chat conversations cannot be renamed."
+    );
+  }
+
+  return updateChatConversationTitle(
+    conversationId,
+    userId,
+    normalizedTitle
+  );
+}
+
+export async function deleteFreeChatConversation(
+  conversationId: string,
+  userId: string
+): Promise<void> {
+  const conversation =
+    await findChatConversationById(
+      conversationId,
+      userId
+    );
+
+  if (!conversation) {
+    throw new Error(
+      "Chat conversation not found."
+    );
+  }
+
+  if (conversation.projectId !== null) {
+    throw new Error(
+      "Project chat conversations cannot be deleted."
+    );
+  }
+
+  await deleteChatConversation(
+    conversationId,
+    userId
+  );
 }
 
 export async function chatService(
