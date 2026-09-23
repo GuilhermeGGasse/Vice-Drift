@@ -42,3 +42,29 @@ export async function getChatConversationMessages(
     }
   );
 }
+
+export async function renameChatConversation(
+  conversationId: string,
+  title: string
+): Promise<ChatConversation> {
+  return apiRequest<ChatConversation>(
+    `/chat/conversations/${conversationId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        title,
+      }),
+    }
+  );
+}
+
+export async function deleteChatConversation(
+  conversationId: string
+): Promise<void> {
+  return apiRequest<void>(
+    `/chat/conversations/${conversationId}`,
+    {
+      method: "DELETE",
+    }
+  );
+}

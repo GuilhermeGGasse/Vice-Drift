@@ -10,8 +10,10 @@ import {
 import { useSearchParams } from "next/navigation";
 
 import {
+  deleteChatConversation,
   getChatConversationMessages,
   getChatConversations,
+  renameChatConversation,
   sendChatMessage,
 } from "@/services/chat.service";
 
@@ -243,8 +245,8 @@ export default function ChatPage() {
         response.conversationId
       );
 
-      setConversationId(
-        response.conversationId
+      setActiveProjectId(
+        response.projectId
       );
 
       const updatedConversations =
@@ -273,6 +275,113 @@ export default function ChatPage() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRenameConversation(
+    conversation: ChatConversation
+  ) {
+    if (conversation.projectId) {
+      return;
+    }
+
+    const newTitle = window.prompt(
+      "Rename conversation:",
+      conversation.title ?? ""
+    );
+
+    if (newTitle === null) {
+      return;
+    }
+
+    const title = newTitle.trim();
+
+    if (!title) {
+      setError(
+        "Conversation title is required."
+      );
+      return;
+    }
+
+    if (title.length > 120) {
+      setError(
+        "Conversation title must be 120 characters or fewer."
+      );
+      return;
+    }
+
+    try {
+      setError(null);
+
+      const updated =
+        await renameChatConversation(
+          conversation.id,
+          title
+        );
+
+      setConversations((current) =>
+        current.map((item) =>
+          item.id === conversation.id
+            ? updated
+            : item
+        )
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to rename conversation."
+      );
+    }
+  }
+
+  async function handleDeleteConversation(
+    conversation: ChatConversation
+  ) {
+    if (conversation.projectId) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Delete this conversation?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError(null);
+
+      await deleteChatConversation(
+        conversation.id
+      );
+
+      setConversations((current) =>
+        current.filter(
+          (item) =>
+            item.id !== conversation.id
+        )
+      );
+
+      if (
+        conversationId ===
+        conversation.id
+      ) {
+        setConversationId(undefined);
+        setMessages([]);
+        setInput("");
+
+        setActiveProjectId(
+          projectId ?? null
+        );
+      }
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete conversation."
+      );
     }
   }
 
@@ -344,7 +453,7 @@ export default function ChatPage() {
 
   return (
     <main className="min-h-screen px-8 py-10">
-      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-4xl flex-col">
+      <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-6xl flex-col">
         <header className="mb-8">
           <p className="text-sm text-zinc-500">
             ViceDrift
@@ -377,8 +486,8 @@ export default function ChatPage() {
           )}
         </header>
 
-        <div className="flex flex-1 gap-6">
-          <aside className="w-56 shrink-0 border-r border-zinc-800 pr-4">
+        <div className="flex min-h-0 flex-1 gap-6">
+          <aside className="flex w-64 shrink-0 flex-col border-r border-zinc-800 pr-4">
             <button
               type="button"
               onClick={handleNewConversation}
@@ -401,50 +510,94 @@ export default function ChatPage() {
                 No conversations yet.
               </p>
             ) : (
-              <div className="space-y-1">
-                {conversations.map((conversation) => (
-                  <button
-                    key={conversation.id}
-                    type="button"
-                    onClick={() =>
-                      handleConversationSelect(
-                        conversation.id
-                      )
-                    }
-                    disabled={loading}
-                    className={
-                      conversation.id === conversationId
-                        ? "w-full rounded-lg border border-fuchsia-500 bg-zinc-900 px-3 py-2 text-left text-sm text-white"
-                        : "w-full rounded-lg border border-transparent px-3 py-2 text-left text-sm text-zinc-500 transition hover:bg-zinc-900 hover:text-zinc-300"
-                    }
-                  >
-                    <span className="block truncate">
-                      {conversation.title ||
-                        `Conversation ${conversation.id}`}
-                    </span>
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <div className="space-y-1">
+                  {conversations.map((conversation) => (
+                    <div
+                      key={conversation.id}
+                      className={
+                        conversation.id === conversationId
+                          ? "rounded-lg border border-fuchsia-500 bg-zinc-900"
+                          : "rounded-lg border border-transparent transition hover:bg-zinc-900"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleConversationSelect(
+                            conversation.id
+                          )
+                        }
+                        disabled={loading}
+                        className="w-full px-3 py-2 text-left disabled:opacity-50"
+                      >
+                        <span
+                          className={
+                            conversation.id === conversationId
+                              ? "block truncate text-sm text-white"
+                              : "block truncate text-sm text-zinc-500"
+                          }
+                        >
+                          {conversation.title ||
+                            `Conversation ${conversation.id}`}
+                        </span>
 
-                    <span className="mt-1 block truncate text-xs text-zinc-600">
-                      {conversation.projectId
-                        ? `Project chat · ${projectNames[
-                        conversation.projectId
-                        ] ??
-                        `Project ${conversation.projectId}`
-                        }`
-                        : "General chat"}
-                    </span>
-                    <span className="mt-1 block text-xs text-zinc-700">
-                      {new Date(
-                        conversation.updatedAt
-                      ).toLocaleString()}
-                    </span>
-                  </button>
-                ))}
+                        <span className="mt-1 block truncate text-xs text-zinc-600">
+                          {conversation.projectId
+                            ? `Project chat · ${projectNames[
+                            conversation.projectId
+                            ] ??
+                            `Project ${conversation.projectId}`
+                            }`
+                            : "General chat"}
+                        </span>
+
+                        <span className="mt-1 block text-xs text-zinc-700">
+                          {new Date(
+                            conversation.updatedAt
+                          ).toLocaleString()}
+                        </span>
+                      </button>
+
+                      {!conversation.projectId && (
+                        <div className="flex gap-3 border-t border-zinc-800/70 px-3 py-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRenameConversation(
+                                conversation
+                              )
+                            }
+                            disabled={loading}
+                            className="text-xs text-zinc-500 transition hover:text-fuchsia-300 disabled:opacity-50"
+                          >
+                            Rename
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteConversation(
+                                conversation
+                              )
+                            }
+                            disabled={loading}
+                            className="text-xs text-red-500 transition hover:text-red-400 disabled:opacity-50"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
+
             )}
           </aside>
 
-          <section className="flex min-w-0 flex-1 flex-col">
-            <div className="flex-1 space-y-4">
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-2">
               {messages.length === 0 &&
                 !loading ? (
                 <div className="flex h-full items-center justify-center">
@@ -536,7 +689,7 @@ export default function ChatPage() {
 
             <form
               onSubmit={handleSubmit}
-              className="sticky bottom-0 mt-8 border-t border-zinc-800 bg-black pt-4"
+              className="mt-4 border-t border-zinc-800 bg-black pt-4"
             >
               <div className="flex gap-3">
                 <textarea
