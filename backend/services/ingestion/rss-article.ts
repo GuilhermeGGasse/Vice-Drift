@@ -1,3 +1,4 @@
+import type { SourceTier } from "./epistemic-types.js";
 import * as cheerio from "cheerio";
 
 import { extractArticleContent } from "./article-content.js";
@@ -9,6 +10,7 @@ const MAX_ARTICLE_CHARS = 100_000;
 
 export interface PreparedArticle {
   source: string;
+  sourceTier: SourceTier;
   url: string;
   title: string;
   language: string;
@@ -68,6 +70,7 @@ export async function prepareRssArticle(
 
   return {
     source: item.source,
+    sourceTier: item.sourceTier,
     url: item.url,
     title: item.title,
     language: item.language,

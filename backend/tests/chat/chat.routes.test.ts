@@ -665,4 +665,299 @@ describe("chat.routes", () => {
       projectAId
     );
   });
+  it("renames a general conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Original title"
+      );
+
+    const response = await server.inject({
+      method: "PATCH",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+      payload: {
+        title: "  Renamed conversation  ",
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+
+    expect(response.json()).toMatchObject({
+      id: conversation.id,
+      userId: userAId,
+      projectId: null,
+      title: "Renamed conversation",
+    });
+  });
+
+  it("returns 400 when the chat title is empty", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    const response = await server.inject({
+      method: "PATCH",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+      payload: {
+        title: "   ",
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+
+    expect(response.json()).toEqual({
+      error: "Chat title is required.",
+    });
+  });
+
+  it("returns 400 when the chat title exceeds 120 characters", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    const response = await server.inject({
+      method: "PATCH",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+      payload: {
+        title: "a".repeat(121),
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+
+    expect(response.json()).toEqual({
+      error:
+        "Chat title exceeds the maximum length of 120 characters.",
+    });
+  });
+
+  it("returns 404 when renaming a nonexistent conversation", async () => {
+    const response = await server.inject({
+      method: "PATCH",
+      url: "/chat/conversations/999999999",
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+      payload: {
+        title: "New title",
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Chat conversation not found.",
+    });
+  });
+
+  it("returns 404 when another user tries to rename a conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Private title"
+      );
+
+    const response = await server.inject({
+      method: "PATCH",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenB}`,
+      },
+      payload: {
+        title: "Unauthorized rename",
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Chat conversation not found.",
+    });
+  });
+
+  it("returns 409 when trying to rename a project conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Project chat",
+        projectAId
+      );
+
+    const response = await server.inject({
+      method: "PATCH",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+      payload: {
+        title: "Renamed project chat",
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+
+    expect(response.json()).toEqual({
+      error:
+        "Project chat conversations cannot be renamed.",
+    });
+  });
+
+  it("requires authentication to rename a conversation", async () => {
+    const response = await server.inject({
+      method: "PATCH",
+      url: "/chat/conversations/1",
+      payload: {
+        title: "New title",
+      },
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it("deletes a general conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Conversation to delete"
+      );
+
+    await createChatMessage(
+      conversation.id,
+      "user",
+      "Message that should be deleted"
+    );
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(204);
+
+    const messagesResponse =
+      await server.inject({
+        method: "GET",
+        url:
+          `/chat/conversations/${conversation.id}/messages`,
+        headers: {
+          authorization: `Bearer ${tokenA}`,
+        },
+      });
+
+    expect(
+      messagesResponse.statusCode
+    ).toBe(404);
+  });
+
+  it("returns 404 when deleting a nonexistent conversation", async () => {
+    const response = await server.inject({
+      method: "DELETE",
+      url: "/chat/conversations/999999999",
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Chat conversation not found.",
+    });
+  });
+
+  it("returns 404 when another user tries to delete a conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenB}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+
+    expect(response.json()).toEqual({
+      error: "Chat conversation not found.",
+    });
+
+    const ownerResponse =
+      await server.inject({
+        method: "GET",
+        url:
+          `/chat/conversations/${conversation.id}/messages`,
+        headers: {
+          authorization: `Bearer ${tokenA}`,
+        },
+      });
+
+    expect(
+      ownerResponse.statusCode
+    ).toBe(200);
+  });
+
+  it("returns 409 when trying to delete a project conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        null,
+        projectAId
+      );
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: `/chat/conversations/${conversation.id}`,
+      headers: {
+        authorization: `Bearer ${tokenA}`,
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+
+    expect(response.json()).toEqual({
+      error:
+        "Project chat conversations cannot be deleted.",
+    });
+
+    const messagesResponse =
+      await server.inject({
+        method: "GET",
+        url:
+          `/chat/conversations/${conversation.id}/messages`,
+        headers: {
+          authorization: `Bearer ${tokenA}`,
+        },
+      });
+
+    expect(
+      messagesResponse.statusCode
+    ).toBe(200);
+  });
+
+  it("requires authentication to delete a conversation", async () => {
+    const response = await server.inject({
+      method: "DELETE",
+      url: "/chat/conversations/1",
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
 });

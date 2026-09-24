@@ -24,6 +24,7 @@ async function main() {
 
   const item: CollectedRssItem = {
     source: "gamespot",
+    sourceTier: "high",
     title: rssItem.title ?? "",
     url: rssItem.link ?? "",
     publishedAt:

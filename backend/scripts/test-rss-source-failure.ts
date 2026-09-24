@@ -4,6 +4,7 @@ import { collectRssItems } from "../services/ingestion/rss.js";
 async function main() {
   const fakeSource = {
     id: "test-broken-source",
+    sourceTier: "low" as const,
     name: "Fonte RSS Quebrada",
     feedUrl: "http://127.0.0.1:1/feed.xml",
     language: "en-US",

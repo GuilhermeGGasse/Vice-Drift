@@ -1,3 +1,6 @@
+import type { SourceTier } from "./epistemic-types.js";
+import { classifyEvidenceType } from "./epistemic-classification.js";
+import { isSourceTier } from "./epistemic-types.js";
 import { chunkText } from "./chunking.js";
 import { generateEmbedding } from "./embedding.js";
 import { insertEmbedding } from "./db.js";
@@ -6,6 +9,7 @@ import { normalizeText } from "./normalize-text.js";
 
 export interface IngestibleArticle {
   source: string;
+  sourceTier: SourceTier;
   url: string;
   title: string;
   language: string;
@@ -30,7 +34,8 @@ export async function ingestArticle(
     !article.language?.trim() ||
     !article.publishedAt?.trim() ||
     !article.content?.trim() ||
-    !validStatuses.includes(article.status)
+    !validStatuses.includes(article.status) ||
+    !isSourceTier(article.sourceTier)
   ) {
     console.warn(
       `Artigo ignorado por campos obrigatórios ausentes ou inválidos: ${
@@ -77,6 +82,7 @@ export async function ingestArticle(
   );
 
   for (const chunk of chunks) {
+    const evidenceType = classifyEvidenceType(chunk.text, article.sourceTier);
     const embedding =
       await generateEmbedding(chunk.text);
 
@@ -93,6 +99,8 @@ export async function ingestArticle(
         publishedAt:
           article.publishedAt,
         status: article.status,
+        sourceTier: article.sourceTier,
+        evidenceType,
         chunkIndex: chunk.index,
       },
     });

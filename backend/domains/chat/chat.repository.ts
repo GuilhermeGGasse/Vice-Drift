@@ -119,25 +119,25 @@ export async function findRecentChatMessages(
 ): Promise<ChatMessage[]> {
   const result = await pool.query(
     `
+          SELECT
+      id,
+      conversation_id,
+      role,
+      content,
+      created_at
+    FROM (
       SELECT
         id,
         conversation_id,
         role,
         content,
         created_at
-      FROM (
-        SELECT
-          id,
-          conversation_id,
-          role,
-          content,
-          created_at
-        FROM chat_messages
-        WHERE conversation_id = $1
-        ORDER BY created_at DESC, id DESC
-        LIMIT $2
-      ) recent_messages
-      ORDER BY created_at ASC, id ASC
+      FROM chat_messages
+      WHERE conversation_id = $1
+      ORDER BY id DESC
+      LIMIT $2
+    ) recent_messages
+    ORDER BY id ASC
     `,
     [
       conversationId,
@@ -170,7 +170,7 @@ export async function findUnsummarizedChatMessages(
           $2::bigint IS NULL
           OR id > $2::bigint
         )
-      ORDER BY created_at ASC, id ASC
+      ORDER BY id ASC
     `,
     [
       conversationId,
@@ -357,7 +357,7 @@ export async function findChatMessagesByConversationId(
         ON cc.id = cm.conversation_id
       WHERE cm.conversation_id = $1
         AND cc.user_id = $2
-      ORDER BY cm.created_at ASC, cm.id ASC
+      ORDER BY cm.id ASC
     `,
     [
       conversationId,
@@ -392,8 +392,8 @@ function mapRowToConversation(
     summarizedThroughMessageId:
       row.summarized_through_message_id !== null
         ? String(
-            row.summarized_through_message_id
-          )
+          row.summarized_through_message_id
+        )
         : null,
 
     createdAt: row.created_at,

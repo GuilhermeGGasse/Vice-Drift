@@ -34,8 +34,10 @@ vi.mock(
 
 import {
   chatService,
+  deleteFreeChatConversation,
   getChatConversationMessages,
   getChatConversations,
+  renameChatConversation,
 } from "../../domains/chat/chat.service.js";
 
 import {
@@ -1097,5 +1099,205 @@ describe("chat.service", () => {
     ).rejects.toThrow(
       "Chat conversation not found."
     );
+  });
+  it("renames a general conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Original title"
+      );
+
+    const updated =
+      await renameChatConversation(
+        conversation.id,
+        userAId,
+        "  Renamed conversation  "
+      );
+
+    expect(updated.id).toBe(
+      conversation.id
+    );
+
+    expect(updated.title).toBe(
+      "Renamed conversation"
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted?.title).toBe(
+      "Renamed conversation"
+    );
+  });
+
+  it("rejects an empty chat title", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    await expect(
+      renameChatConversation(
+        conversation.id,
+        userAId,
+        "   "
+      )
+    ).rejects.toThrow(
+      "Chat title is required."
+    );
+  });
+
+  it("rejects a chat title longer than 120 characters", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    await expect(
+      renameChatConversation(
+        conversation.id,
+        userAId,
+        "a".repeat(121)
+      )
+    ).rejects.toThrow(
+      "Chat title exceeds the maximum length of 120 characters."
+    );
+  });
+
+  it("does not allow another user to rename a conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Protected title"
+      );
+
+    await expect(
+      renameChatConversation(
+        conversation.id,
+        userBId,
+        "Unauthorized rename"
+      )
+    ).rejects.toThrow(
+      "Chat conversation not found."
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted?.title).toBe(
+      "Protected title"
+    );
+  });
+
+  it("does not allow renaming a project conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Project chat",
+        projectAId
+      );
+
+    await expect(
+      renameChatConversation(
+        conversation.id,
+        userAId,
+        "Renamed project chat"
+      )
+    ).rejects.toThrow(
+      "Project chat conversations cannot be renamed."
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted?.title).toBe(
+      "Project chat"
+    );
+  });
+
+  it("deletes a general conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Conversation to delete"
+      );
+
+    await createChatMessage(
+      conversation.id,
+      "user",
+      "Message to delete"
+    );
+
+    await deleteFreeChatConversation(
+      conversation.id,
+      userAId
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted).toBeNull();
+  });
+
+  it("does not allow another user to delete a conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId
+      );
+
+    await expect(
+      deleteFreeChatConversation(
+        conversation.id,
+        userBId
+      )
+    ).rejects.toThrow(
+      "Chat conversation not found."
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted).not.toBeNull();
+  });
+
+  it("does not allow deleting a project conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        null,
+        projectAId
+      );
+
+    await expect(
+      deleteFreeChatConversation(
+        conversation.id,
+        userAId
+      )
+    ).rejects.toThrow(
+      "Project chat conversations cannot be deleted."
+    );
+
+    const persisted =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(persisted).not.toBeNull();
   });
 });

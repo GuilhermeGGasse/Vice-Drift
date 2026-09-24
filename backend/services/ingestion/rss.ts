@@ -1,3 +1,4 @@
+import type { SourceTier } from "./epistemic-types.js";
 import Parser from "rss-parser";
 
 import { rssSources } from "./sources.js";
@@ -15,6 +16,7 @@ const parser = new Parser();
 
 export interface CollectedRssItem {
   source: string;
+  sourceTier: SourceTier;
   title: string;
   url: string;
   publishedAt: string | null;
@@ -163,6 +165,7 @@ export async function collectRssItems(): Promise<
         );
 
         collected.push({
+          sourceTier: source.sourceTier,
           source: source.id,
           title:
             item.title.trim(),

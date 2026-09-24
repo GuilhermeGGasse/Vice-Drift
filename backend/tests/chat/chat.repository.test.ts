@@ -21,6 +21,7 @@ import {
 import {
   createChatConversation,
   createChatMessage,
+  deleteChatConversation,
   findChatConversationById,
   findChatConversationsByUserId,
   findChatMessagesByConversationId,
@@ -28,6 +29,7 @@ import {
   findUnsummarizedChatMessages,
   touchChatConversation,
   updateChatConversationSummary,
+  updateChatConversationTitle,
 } from "../../domains/chat/chat.repository.js";
 
 let userAId: string;
@@ -712,5 +714,138 @@ describe("chat.repository", () => {
     expect(
       found?.projectId
     ).toBeNull();
+  });
+  it("updates the conversation title", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Original title"
+      );
+
+    const originalUpdatedAt =
+      conversation.updatedAt.getTime();
+
+    const updated =
+      await updateChatConversationTitle(
+        conversation.id,
+        userAId,
+        "Renamed conversation"
+      );
+
+    expect(updated.id).toBe(
+      conversation.id
+    );
+
+    expect(updated.title).toBe(
+      "Renamed conversation"
+    );
+
+    expect(
+      updated.updatedAt.getTime()
+    ).toBe(originalUpdatedAt);
+
+    const found =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(found?.title).toBe(
+      "Renamed conversation"
+    );
+  });
+
+  it("does not allow another user to update the conversation title", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Protected title"
+      );
+
+    await expect(
+      updateChatConversationTitle(
+        conversation.id,
+        userBId,
+        "Unauthorized title"
+      )
+    ).rejects.toThrow(
+      "Chat conversation not found."
+    );
+
+    const found =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(found?.title).toBe(
+      "Protected title"
+    );
+  });
+
+  it("deletes a conversation and its messages", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Conversation to delete"
+      );
+
+    await createChatMessage(
+      conversation.id,
+      "user",
+      "Message that should be deleted"
+    );
+
+    await createChatMessage(
+      conversation.id,
+      "assistant",
+      "Response that should be deleted"
+    );
+
+    await deleteChatConversation(
+      conversation.id,
+      userAId
+    );
+
+    const found =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(found).toBeNull();
+
+    const messages =
+      await findChatMessagesByConversationId(
+        conversation.id,
+        userAId
+      );
+
+    expect(messages).toEqual([]);
+  });
+
+  it("does not allow another user to delete the conversation", async () => {
+    const conversation =
+      await createChatConversation(
+        userAId,
+        "Protected conversation"
+      );
+
+    await expect(
+      deleteChatConversation(
+        conversation.id,
+        userBId
+      )
+    ).rejects.toThrow(
+      "Chat conversation not found."
+    );
+
+    const found =
+      await findChatConversationById(
+        conversation.id,
+        userAId
+      );
+
+    expect(found).not.toBeNull();
   });
 });
