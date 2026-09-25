@@ -27,11 +27,11 @@
     "test:ideas": "vitest run tests/ideas",
     "test:screenplays": "vitest run tests/screenplays",
     "test:activity": "vitest run tests/activity"
-    
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
     "@fastify/jwt": "^10.2.2",
+    "@mendable/firecrawl-js": "^4.41.0",
     "argon2": "^0.45.1",
     "cheerio": "^1.2.0",
     "dotenv": "^17.4.2",

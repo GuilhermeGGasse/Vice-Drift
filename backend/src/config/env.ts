@@ -16,5 +16,9 @@ export const env = {
   OPENAI_API_KEY: requireEnv("OPENAI_API_KEY"),
   DATABASE_URL: requireEnv("DATABASE_URL"),
   JWT_SECRET: requireEnv("JWT_SECRET"),
+
+  FIRECRAWL_API_KEY:
+    process.env.FIRECRAWL_API_KEY?.trim(),
+
   PORT: Number(process.env.PORT ?? 3333),
 };
