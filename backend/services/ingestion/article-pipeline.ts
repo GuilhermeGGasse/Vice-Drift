@@ -17,7 +17,12 @@ export async function processArticleCandidate(candidate: ArticleCandidate, optio
   const acceptedRss = via === "rss" && options.rssAlreadyAccepted;
   let registered = !!acceptedRss;
   let attempted = false;
-  const title = via === "rss" ? candidate.item.title : url;
+  const title =
+  via === "rss"
+    ? candidate.item.title
+    : via === "firecrawl"
+      ? candidate.scraped.title
+      : url;
   const publishedAt = via === "rss" ? candidate.item.publishedAt : null;
   try {
     if (registry && !acceptedRss) {
