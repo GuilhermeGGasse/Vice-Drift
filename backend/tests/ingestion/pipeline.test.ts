@@ -6,10 +6,14 @@ const mocks = vi.hoisted(() => ({
   embedding: vi.fn(),
   translate: vi.fn(),
   extract: vi.fn(),
+  release: vi.fn(),
 }));
 
 vi.mock("rss-parser", () => ({ default: class { parseURL = mocks.parseURL; } }));
-vi.mock("pg", () => ({ Pool: class { query = mocks.query; } }));
+vi.mock("pg", () => ({ Pool: class {
+  query = mocks.query;
+  async connect() { return { query: mocks.query, release: mocks.release }; }
+} }));
 vi.mock("../../src/config/env.js", () => ({ env: { DATABASE_URL: "unused" } }));
 vi.mock("../../services/ingestion/embedding.js", () => ({ generateEmbedding: mocks.embedding }));
 vi.mock("../../services/ingestion/translation.js", () => ({ translateToEnglish: mocks.translate }));
@@ -79,10 +83,36 @@ it("classifies translated chunks", async () => {
 });
 
 it("rejects invalid runtime tiers before translation, embedding or persistence", async () => {
-  await ingestArticle({ ...base, sourceTier: "invalid" as IngestibleArticle["sourceTier"] });
+  await expect(ingestArticle({ ...base, sourceTier: "invalid" as IngestibleArticle["sourceTier"] })).rejects.toThrow("inválidos");
   expect(mocks.translate).not.toHaveBeenCalled();
   expect(mocks.embedding).not.toHaveBeenCalled();
   expect(inserts()).toHaveLength(0);
+});
+
+it("does not start persistence when a later embedding fails", async () => {
+  mocks.embedding.mockResolvedValueOnce([0.1]).mockRejectedValueOnce(new Error("provider unavailable"));
+  await expect(ingestArticle(base)).rejects.toThrow("provider unavailable");
+  expect(inserts()).toHaveLength(0);
+  expect(mocks.query).not.toHaveBeenCalled();
+});
+
+it("does not report success when translation produces no chunks", async () => {
+  mocks.translate.mockResolvedValue("   ");
+  await expect(ingestArticle(base)).rejects.toThrow("Nenhum chunk");
+  expect(inserts()).toHaveLength(0);
+});
+
+it("falls back to article HTML only for insufficient feed content", async () => {
+  mocks.extract.mockResolvedValue(base.content);
+  const article = await prepareRssArticle({ ...base, status: "verified", summary: "", feedContent: "<p>Short summary</p>" });
+  expect(article.content).toBe(base.content);
+  expect(article.sourceTier).toBe("high");
+  expect(mocks.extract).toHaveBeenCalledWith(base.url);
+});
+
+it("does not lower the minimum length when the fallback is also short", async () => {
+  mocks.extract.mockResolvedValue("Too short.");
+  await expect(prepareRssArticle({ ...base, status: "verified", summary: "", feedContent: "<p>Short</p>" })).rejects.toThrow("muito curto");
 });
 
 it("preserves tier in the fetched HTML path", async () => {

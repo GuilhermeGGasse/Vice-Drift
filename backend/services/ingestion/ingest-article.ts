@@ -3,7 +3,7 @@ import { classifyEvidenceType } from "./epistemic-classification.js";
 import { isSourceTier } from "./epistemic-types.js";
 import { chunkText } from "./chunking.js";
 import { generateEmbedding } from "./embedding.js";
-import { insertEmbedding } from "./db.js";
+import { insertArticleEmbeddings, type InsertEmbeddingInput } from "./db.js";
 import { translateToEnglish } from "./translation.js";
 import { normalizeText } from "./normalize-text.js";
 
@@ -37,7 +37,7 @@ export async function ingestArticle(
     !validStatuses.includes(article.status) ||
     !isSourceTier(article.sourceTier)
   ) {
-    console.warn(
+    throw new Error(
       `Artigo ignorado por campos obrigatórios ausentes ou inválidos: ${
         article.url ||
         article.title ||
@@ -45,7 +45,6 @@ export async function ingestArticle(
       }`
     );
 
-    return;
   }
 
   console.log(`\nProcessando: ${article.title}`);
@@ -77,16 +76,21 @@ export async function ingestArticle(
     20
   );
 
+  if (!chunks.length) throw new Error(`Nenhum chunk gerado para: ${article.url}`);
+
   console.log(
     `Chunks gerados: ${chunks.length}`
   );
 
+  const inputs: InsertEmbeddingInput[] = [];
+  const evidenceCounts: Record<string, number> = {};
   for (const chunk of chunks) {
     const evidenceType = classifyEvidenceType(chunk.text, article.sourceTier);
+    evidenceCounts[evidenceType] = (evidenceCounts[evidenceType] ?? 0) + 1;
     const embedding =
       await generateEmbedding(chunk.text);
 
-    await insertEmbedding({
+    inputs.push({
       sourceType: "global-rag",
       content: chunk.text,
       embedding,
@@ -102,11 +106,16 @@ export async function ingestArticle(
         sourceTier: article.sourceTier,
         evidenceType,
         chunkIndex: chunk.index,
+        chunkCount: chunks.length,
       },
     });
 
     console.log(
-      `Chunk ${chunk.index} inserido (${embedding.length} dimensões).`
+      `Embedding do chunk ${chunk.index} preparado (${embedding.length} dimensões).`
     );
   }
+  await insertArticleEmbeddings(article.url, inputs);
+  console.log(JSON.stringify({ event: "article_embeddings_committed", url: article.url,
+    source: article.source, sourceTier: article.sourceTier,
+    chunkCount: chunks.length, evidenceCounts }));
 }

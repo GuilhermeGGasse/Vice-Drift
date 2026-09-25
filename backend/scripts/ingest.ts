@@ -2,7 +2,7 @@
 
 import "dotenv/config";
 
-import { rssSources } from "../services/ingestion/sources.js";
+import { sources } from "../services/ingestion/sources.js";
 import { isSourceTier } from "../services/ingestion/epistemic-types.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -38,7 +38,7 @@ async function loadArticles(): Promise<IngestibleArticle[]> {
       // Legacy JSON fixtures predate sourceTier. Known sources use the registry;
       // unreviewed sources default to low, never inferred from legacy status.
       const sourceTier = article.sourceTier === undefined
-        ? rssSources.find((source) => source.id === article.source)?.sourceTier ?? "low"
+        ? sources.find((source) => source.id === article.source)?.sourceTier ?? "low"
         : article.sourceTier;
       if (!isSourceTier(sourceTier)) {
         throw new Error(`Invalid sourceTier in ${file}`);

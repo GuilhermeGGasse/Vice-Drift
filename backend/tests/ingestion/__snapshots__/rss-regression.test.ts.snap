@@ -1,0 +1,375 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves exact RSS acceptance, scores, reasons and filter inputs 1`] = `
+{
+  "accepted": [
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "New gameplay footage.",
+      "title": "GTA 6 gameplay trailer",
+      "url": "https://example.test/0",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "An interview.",
+      "title": "GTA 6 makes an athlete laugh",
+      "url": "https://example.test/3",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "Novas informações sobre o jogo.",
+      "title": "GTA 6 ganha novo trailer",
+      "url": "https://example.test/5",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "Novas camisetas disponíveis.",
+      "title": "GTA 6 tem camisetas promocionais",
+      "url": "https://example.test/6",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "A retrospective of Vice City.",
+      "title": "Vice City revisited",
+      "url": "https://example.test/7",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "Gameplay trailer",
+      "title": "GTA 6 merchandise",
+      "url": "https://example.test/9",
+    },
+    {
+      "sourceTier": "high",
+      "status": "verified",
+      "summary": "Rockstar Games has confirmed the trailer.",
+      "title": "GTA VI official announcement",
+      "url": "https://example.test/13",
+    },
+  ],
+  "decisions": [
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [
+          "gameplay",
+          "trailer",
+          "footage",
+        ],
+        "reason": "high-value",
+        "score": 6,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-match;editorial:high-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 gameplay trailer",
+      "url": "https://example.test/0",
+    },
+    {
+      "accepted": false,
+      "editorial": {
+        "matchedTerms": [
+          "dualsense",
+          "controllers",
+          "limited-edition",
+        ],
+        "reason": "low-value",
+        "score": -9,
+        "valuable": false,
+      },
+      "event": "rss_decision",
+      "reason": "editorial:low-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 Limited-Edition DualSense Controllers",
+      "url": "https://example.test/1",
+    },
+    {
+      "accepted": false,
+      "editorial": null,
+      "event": "rss_decision",
+      "reason": "relevance:summary-only-match",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "summary-only-match",
+        "relevant": false,
+        "score": 4,
+      },
+      "source": "gamespot",
+      "title": "PlayStation event",
+      "url": "https://example.test/2",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [],
+        "reason": "neutral",
+        "score": 0,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-match;editorial:neutral",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 makes an athlete laugh",
+      "url": "https://example.test/3",
+    },
+    {
+      "accepted": false,
+      "editorial": null,
+      "event": "rss_decision",
+      "reason": "relevance:weak-match",
+      "relevance": {
+        "matchedTerms": [
+          "rockstar games",
+        ],
+        "reason": "weak-match",
+        "relevant": false,
+        "score": 3,
+      },
+      "source": "gamespot",
+      "title": "Rockstar Games Announces Studio Changes",
+      "url": "https://example.test/4",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [
+          "trailer",
+        ],
+        "reason": "high-value",
+        "score": 2,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-match;editorial:high-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 ganha novo trailer",
+      "url": "https://example.test/5",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [],
+        "reason": "neutral",
+        "score": 0,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-match;editorial:neutral",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 tem camisetas promocionais",
+      "url": "https://example.test/6",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [
+          "vice city",
+        ],
+        "reason": "high-value",
+        "score": 2,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:contextual-match;editorial:high-value",
+      "relevance": {
+        "matchedTerms": [
+          "vice city",
+        ],
+        "reason": "contextual-match",
+        "relevant": true,
+        "score": 4,
+      },
+      "source": "gamespot",
+      "title": "Vice City revisited",
+      "url": "https://example.test/7",
+    },
+    {
+      "accepted": false,
+      "editorial": null,
+      "event": "rss_decision",
+      "reason": "relevance:summary-only-match",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "summary-only-match",
+        "relevant": false,
+        "score": 4,
+      },
+      "source": "gamespot",
+      "title": "New game announced",
+      "url": "https://example.test/8",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [
+          "gameplay",
+          "trailer",
+          "merchandise",
+        ],
+        "reason": "high-value",
+        "score": 1,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-match;editorial:high-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 merchandise",
+      "url": "https://example.test/9",
+    },
+    {
+      "accepted": false,
+      "editorial": {
+        "matchedTerms": [
+          "controller",
+          "merchandise",
+          "discount",
+        ],
+        "reason": "low-value",
+        "score": -9,
+        "valuable": false,
+      },
+      "event": "rss_decision",
+      "reason": "editorial:low-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 merchandise",
+      "url": "https://example.test/10",
+    },
+    {
+      "accepted": false,
+      "editorial": null,
+      "event": "rss_decision",
+      "reason": "relevance:no-match",
+      "relevance": {
+        "matchedTerms": [],
+        "reason": "no-match",
+        "relevant": false,
+        "score": 0,
+      },
+      "source": "gamespot",
+      "title": "Other news",
+      "url": "https://example.test/11",
+    },
+    {
+      "accepted": false,
+      "editorial": {
+        "matchedTerms": [
+          "gameplay",
+          "release",
+          "controller",
+          "sale",
+        ],
+        "reason": "low-value",
+        "score": -2,
+        "valuable": false,
+      },
+      "event": "rss_decision",
+      "reason": "editorial:low-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta 6",
+        ],
+        "reason": "strong-title-match",
+        "relevant": true,
+        "score": 10,
+      },
+      "source": "gamespot",
+      "title": "GTA 6 release",
+      "url": "https://example.test/12",
+    },
+    {
+      "accepted": true,
+      "editorial": {
+        "matchedTerms": [
+          "trailer",
+          "official",
+          "confirmed",
+        ],
+        "reason": "high-value",
+        "score": 6,
+        "valuable": true,
+      },
+      "event": "rss_decision",
+      "reason": "relevance:strong-title-plus-context;editorial:high-value",
+      "relevance": {
+        "matchedTerms": [
+          "gta vi",
+          "rockstar games",
+        ],
+        "reason": "strong-title-plus-context",
+        "relevant": true,
+        "score": 11,
+      },
+      "source": "gamespot",
+      "title": "GTA VI official announcement",
+      "url": "https://example.test/13",
+    },
+  ],
+}
+`;

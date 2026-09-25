@@ -1,15 +1,41 @@
 import type { SourceTier } from "./epistemic-types.js";
 
-export interface RssSource {
+export interface SourceConfig {
     sourceTier: SourceTier;
     id: string;
     name: string;
-    feedUrl: string;
     language: string;
     defaultStatus: "verified" | "rumor";
+    /** Explicit page selectors; a discovered link alone never proves it is an article. */
+    extraction?: { contentSelector: string; titleSelector?: string };
+    crawl?: CrawlConfig;
 }
 
-export const rssSources: RssSource[] = [
+export interface CrawlConfig {
+    startUrls: string[];
+    /** Exact hosts, including www aliases only when explicitly configured. */
+    allowedHosts: string[];
+    /** Anchored path patterns: * matches any characters; $ anchors the end. */
+    navigationPaths: string[];
+    articlePaths: string[];
+    excludePaths: string[];
+    maxDepth: number;
+    maxPages: number;
+    maxQueueSize: number;
+    concurrency: number;
+    delayMs: number;
+    maxDurationMs: number;
+    cooldownMs: number;
+}
+
+export interface RssSource extends SourceConfig { feedUrl: string }
+export type ContentSource = RssSource | (SourceConfig & { crawl: CrawlConfig; feedUrl?: undefined });
+
+export function hasRss(source: ContentSource): source is RssSource {
+    return typeof source.feedUrl === "string" && source.feedUrl.trim().length > 0;
+}
+
+export const sources: ContentSource[] = [
     {
         id: "gamespot",
         sourceTier: "high",
@@ -19,3 +45,6 @@ export const rssSources: RssSource[] = [
         defaultStatus: "verified",
     },
 ];
+
+/** Backward-compatible RSS view; existing collectors/scripts retain their contract. */
+export const rssSources: RssSource[] = sources.filter(hasRss);

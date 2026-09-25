@@ -9,11 +9,11 @@ const ARTICLE_FETCH_TIMEOUT_MS = 10_000;
 function getSelectorForUrl(url: string): string {
   const hostname = new URL(url).hostname;
 
-  if (hostname.includes("ign.com")) {
+  if (hostname === "ign.com" || hostname.endsWith(".ign.com")) {
     return ".article-content p";
   }
 
-  if (hostname.includes("gamespot.com")) {
+  if (hostname === "gamespot.com" || hostname.endsWith(".gamespot.com")) {
     return ".entry-content p";
   }
 
@@ -66,7 +66,7 @@ export async function extractArticleContent(
 
   $("script, style, nav, footer, header, aside").remove();
 
-  const selector = getSelectorForUrl(url);
+  const selector = getSelectorForUrl(response.url || url);
 
   const paragraphs = $(selector)
     .map((_, element) =>
