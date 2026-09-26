@@ -2,11 +2,23 @@ import type {
   FirecrawlScrapedArticle,
 } from "./firecrawl.service.js";
 
+
 export interface PreparedFirecrawlArticle {
   url: string;
   title: string;
   description: string;
   content: string;
+}
+
+export class InsufficientArticleContentError
+  extends Error {
+  constructor(
+    message: string
+  ) {
+    super(message);
+    this.name =
+      "InsufficientArticleContentError";
+  }
 }
 
 function cleanFirecrawlMarkdown(
@@ -20,11 +32,11 @@ function cleanFirecrawlMarkdown(
     ""
   );
 
-  // Remove standalone embedded-image markdown.
-  // We preserve normal links and textual content.
+  // Remove Markdown image syntax and URLs,
+  // but preserve useful alt text.
   content = content.replace(
-    /!\[[^\]]*\]\([^)]+\)/g,
-    ""
+    /!\[([^\]]*)\]\([^)]+\)/g,
+    "$1"
   );
 
   // Remove common YouTube embed controls.
@@ -58,7 +70,12 @@ function cleanFirecrawlMarkdown(
 export function prepareFirecrawlArticle(
   article: FirecrawlScrapedArticle
 ): PreparedFirecrawlArticle {
-  const title = article.title.trim();
+  const originalLength =
+    article.content.trim().length;
+
+  const title =
+    article.title.trim();
+
   const description =
     article.description.trim();
 
@@ -74,8 +91,8 @@ export function prepareFirecrawlArticle(
   }
 
   if (!content) {
-    throw new Error(
-      `Firecrawl article has no usable content after cleaning: ${article.url}`
+    throw new InsufficientArticleContentError(
+      `Firecrawl article has no usable content after cleaning: ${article.url} (originalChars=${originalLength})`
     );
   }
 

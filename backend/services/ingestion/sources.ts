@@ -7,16 +7,14 @@ export interface SourceConfig {
   language: string;
   defaultStatus: "verified" | "rumor";
 
-  /**
-   * Explicit page selectors;
-   * a discovered link alone never proves it is an article.
-   */
   extraction?: {
     contentSelector: string;
     titleSelector?: string;
   };
 
   crawl?: CrawlConfig;
+
+  firecrawl?: FirecrawlDiscoveryConfig;
 }
 
 export interface CrawlConfig {
@@ -39,6 +37,14 @@ export interface CrawlConfig {
   cooldownMs: number;
 }
 
+export interface FirecrawlDiscoveryConfig {
+  mapUrl: string;
+  search: string;
+  limit: number;
+  sitemap: "include" | "skip" | "only";
+  includeSubdomains: boolean;
+}
+
 export interface RssSource extends SourceConfig {
   feedUrl: string;
 }
@@ -46,9 +52,9 @@ export interface RssSource extends SourceConfig {
 export type ContentSource =
   | RssSource
   | (SourceConfig & {
-      crawl: CrawlConfig;
-      feedUrl?: undefined;
-    });
+    crawl: CrawlConfig;
+    feedUrl?: undefined;
+  });
 
 export function hasRss(
   source: ContentSource
@@ -75,6 +81,14 @@ export const sources: ContentSource[] = [
     sourceTier: "primary",
     language: "en-US",
     defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.rockstargames.com/newswire",
+      search: "Grand Theft Auto VI",
+      limit: 50,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
 
     crawl: {
       startUrls: [
