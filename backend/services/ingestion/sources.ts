@@ -43,6 +43,10 @@ export interface FirecrawlDiscoveryConfig {
   limit: number;
   sitemap: "include" | "skip" | "only";
   includeSubdomains: boolean;
+
+  allowedPathPrefixes?: string[];
+
+  scrapeDelayMs?: number;
 }
 
 export interface RssSource extends SourceConfig {
@@ -73,6 +77,20 @@ export const sources: ContentSource[] = [
     feedUrl: "https://www.gamespot.com/feeds/news/",
     language: "en-US",
     defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.gamespot.com",
+      search: "Grand Theft Auto VI",
+      limit: 50,
+      sitemap: "include",
+      includeSubdomains: false,
+
+      allowedPathPrefixes: [
+        "/articles/",
+      ],
+
+      scrapeDelayMs: 7000,
+    },
   },
 
   {

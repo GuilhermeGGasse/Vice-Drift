@@ -6,12 +6,32 @@ export class DiscoverySkip extends Error {
 }
 
 /** No query sorting/removal: preserve identifiers, pagination and legacy registry keys. */
-export function normalizeDiscoveryUrl(raw: string, base?: string): string {
+export function normalizeDiscoveryUrl(
+  raw: string,
+  base?: string
+): string {
   const url = new URL(raw, base);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("URL HTTP(S) sem credenciais obrigatória.");
+
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error(
+      "URL HTTP(S) sem credenciais obrigatória."
+    );
   }
+
   url.hash = "";
+
+  if (
+    url.pathname.length > 1 &&
+    url.pathname.endsWith("/")
+  ) {
+    url.pathname =
+      url.pathname.slice(0, -1);
+  }
+
   return url.href;
 }
 
@@ -27,8 +47,8 @@ export function assertAllowedHost(raw: string, hosts: string[]): URL {
   const url = new URL(normalizeDiscoveryUrl(raw));
   const hostname = url.hostname.toLowerCase();
   if (!hosts.some((host) => host.toLowerCase() === hostname) || url.port ||
-      isIP(hostname.replace(/^\[|\]$/g, "")) || hostname === "localhost" ||
-      !hostname.includes(".") || /\.(?:localhost|local|internal)$/.test(hostname)) {
+    isIP(hostname.replace(/^\[|\]$/g, "")) || hostname === "localhost" ||
+    !hostname.includes(".") || /\.(?:localhost|local|internal)$/.test(hostname)) {
     throw new DiscoverySkip("host", `Host não permitido para discovery: ${hostname}`);
   }
   return url;
@@ -56,10 +76,10 @@ export function validateCrawlConfig(config: CrawlConfig): void {
     }
   }
   if (!config.startUrls.length || !config.allowedHosts.length || !config.articlePaths.length ||
-      !(config.maxPages > 0) || !(config.maxQueueSize > 0) ||
-      !(config.concurrency > 0 && config.concurrency <= 4) ||
-      !(config.maxDurationMs > 0) || !(config.cooldownMs > 0) || !(config.delayMs >= 0) ||
-      !(config.maxDepth >= 0)) throw new Error("Configuração de crawling inválida.");
+    !(config.maxPages > 0) || !(config.maxQueueSize > 0) ||
+    !(config.concurrency > 0 && config.concurrency <= 4) ||
+    !(config.maxDurationMs > 0) || !(config.cooldownMs > 0) || !(config.delayMs >= 0) ||
+    !(config.maxDepth >= 0)) throw new Error("Configuração de crawling inválida.");
   for (const pattern of [...config.navigationPaths, ...config.articlePaths, ...config.excludePaths]) pathMatches("/", pattern);
   for (const url of config.startUrls) {
     if (!crawlPageKind(url, config)) throw new Error(`URL inicial fora dos caminhos permitidos: ${url}`);

@@ -30,6 +30,12 @@ export interface FirecrawlDiscoveryResult {
   skipped: number;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export async function discoverFirecrawlArticles(
   source: ContentSource,
   options: {
@@ -71,6 +77,8 @@ export async function discoverFirecrawlArticles(
   let rejected = 0;
   let skipped = 0;
 
+  let hasScraped = false;
+
   const registry = options.dryRun
     ? null
     : await import("./ingestion-registry.js");
@@ -82,6 +90,40 @@ export async function discoverFirecrawlArticles(
 
     try {
       url = normalizeDiscoveryUrl(rawUrl);
+
+      const allowedPathPrefixes =
+        source.firecrawl.allowedPathPrefixes;
+
+      if (
+        allowedPathPrefixes?.length
+      ) {
+        const pathname =
+          new URL(url).pathname;
+
+        const allowed =
+          allowedPathPrefixes.some(
+            (prefix) =>
+              pathname.startsWith(prefix)
+          );
+
+        if (!allowed) {
+          skipped++;
+
+          console.log(
+            JSON.stringify({
+              event:
+                "firecrawl_discovery_skipped",
+              source:
+                source.id,
+              url,
+              reason:
+                "path-not-allowed",
+            })
+          );
+
+          continue;
+        }
+      }
     } catch {
       skipped++;
       continue;
@@ -106,7 +148,9 @@ export async function discoverFirecrawlArticles(
         url,
       ])) {
         const existing =
-          await registry.getIngestionItem(alias);
+          await registry.getIngestionItem(
+            alias
+          );
 
         if (
           existing?.status === "processed" ||
@@ -123,10 +167,13 @@ export async function discoverFirecrawlArticles(
             JSON.stringify({
               event:
                 "firecrawl_discovery_skipped",
-              source: source.id,
+              source:
+                source.id,
               url,
-              reason: "registry",
-              matchedUrl: alias,
+              reason:
+                "registry",
+              matchedUrl:
+                alias,
             })
           );
 
@@ -141,7 +188,8 @@ export async function discoverFirecrawlArticles(
     }
 
     const candidate = {
-      title: link.title ?? "",
+      title:
+        link.title ?? "",
       description:
         link.description ?? "",
       url,
@@ -149,13 +197,16 @@ export async function discoverFirecrawlArticles(
 
     try {
       const decision =
-        await decideWebDiscovery(candidate);
+        await decideWebDiscovery(
+          candidate
+        );
 
       console.log(
         JSON.stringify({
           event:
             "firecrawl_discovery_decision",
-          source: source.id,
+          source:
+            source.id,
           url,
           approved:
             decision.approved,
@@ -171,17 +222,35 @@ export async function discoverFirecrawlArticles(
         continue;
       }
 
+      const scrapeDelayMs =
+        source.firecrawl.scrapeDelayMs ?? 0;
+
+      if (
+        hasScraped &&
+        scrapeDelayMs > 0
+      ) {
+        await sleep(
+          scrapeDelayMs
+        );
+      }
+
       const scraped =
         await scrapeArticleWithFirecrawl(
           url
         );
 
+      hasScraped = true;
+
       candidates.push({
-        kind: "article",
-        via: "firecrawl",
+        kind:
+          "article",
+        via:
+          "firecrawl",
         source,
-        url: scraped.url,
-        requestedUrl: rawUrl,
+        url:
+          scraped.url,
+        requestedUrl:
+          rawUrl,
         scraped,
       });
     } catch (error) {
@@ -191,7 +260,8 @@ export async function discoverFirecrawlArticles(
         JSON.stringify({
           event:
             "firecrawl_discovery_failed",
-          source: source.id,
+          source:
+            source.id,
           url,
           error:
             error instanceof Error

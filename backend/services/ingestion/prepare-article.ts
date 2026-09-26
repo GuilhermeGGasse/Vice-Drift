@@ -8,7 +8,9 @@ import {
   prepareRssArticle,
   type PreparedArticle,
 } from "./rss-article.js";
-import { validateArticleContent } from "./article-validation.js";
+import {
+  validateArticleContent,
+} from "./article-validation.js";
 import {
   prepareFirecrawlArticle,
 } from "./firecrawl-article.js";
@@ -32,11 +34,14 @@ export async function prepareArticle(
   if (candidate.via === "firecrawl") {
     const prepared =
       prepareFirecrawlArticle(
-        candidate.scraped
+        candidate.scraped,
+        candidate.source.id
       );
 
     const content =
-      normalizeText(prepared.content);
+      normalizeText(
+        prepared.content
+      );
 
     validateArticleContent(
       content,
@@ -46,14 +51,16 @@ export async function prepareArticle(
     const filterSummary =
       normalizeText(
         prepared.description ||
-        content.slice(0, 1000)
+          content.slice(0, 1000)
       ).slice(0, 1000);
 
     const article: PreparedArticle = {
-      source: candidate.source.id,
+      source:
+        candidate.source.id,
       sourceTier:
         candidate.source.sourceTier,
-      url: candidate.url,
+      url:
+        candidate.url,
       title:
         normalizeText(
           prepared.title
@@ -71,10 +78,14 @@ export async function prepareArticle(
 
     console.log(
       JSON.stringify({
-        event: "article_prepared",
-        source: candidate.source.id,
-        via: candidate.via,
-        url: candidate.url,
+        event:
+          "article_prepared",
+        source:
+          candidate.source.id,
+        via:
+          candidate.via,
+        url:
+          candidate.url,
         contentChars:
           content.length,
         publishedAtSource:
@@ -92,8 +103,11 @@ export async function prepareArticle(
     };
   }
 
-  const { source, url, html } =
-    candidate;
+  const {
+    source,
+    url,
+    html,
+  } = candidate;
 
   if (
     !source.extraction
@@ -104,16 +118,19 @@ export async function prepareArticle(
     );
   }
 
-  const $ = cheerio.load(html);
-
-  const title = normalizeText(
-    $(
-      source.extraction
-        .titleSelector ?? "h1"
-    )
-      .first()
-      .text()
+  const $ = cheerio.load(
+    html
   );
+
+  const title =
+    normalizeText(
+      $(
+        source.extraction
+          .titleSelector ?? "h1"
+      )
+        .first()
+        .text()
+    );
 
   if (!title) {
     throw new Error(
@@ -135,7 +152,9 @@ export async function prepareArticle(
       .attr("datetime");
 
   const dateMs =
-    Date.parse(date ?? "");
+    Date.parse(
+      date ?? ""
+    );
 
   const publishedAtSource:
     PublishedAtSource =
@@ -173,13 +192,14 @@ export async function prepareArticle(
   const filterSummary =
     normalizeText(
       description ||
-      paragraphs[0] ||
-      ""
+        paragraphs[0] ||
+        ""
     ).slice(0, 1000);
 
   const article:
     PreparedArticle = {
-      source: source.id,
+      source:
+        source.id,
       sourceTier:
         source.sourceTier,
       url,
@@ -190,11 +210,14 @@ export async function prepareArticle(
         source.defaultStatus,
       content,
       publishedAt:
-        Number.isFinite(dateMs)
+        Number.isFinite(
+          dateMs
+        )
           ? new Date(
               dateMs
             ).toISOString()
-          : new Date().toISOString(),
+          : new Date()
+              .toISOString(),
       publishedAtSource,
     };
 
@@ -202,8 +225,10 @@ export async function prepareArticle(
     JSON.stringify({
       event:
         "article_prepared",
-      source: source.id,
-      via: candidate.via,
+      source:
+        source.id,
+      via:
+        candidate.via,
       url,
       contentChars:
         content.length,
@@ -220,4 +245,3 @@ export async function prepareArticle(
     filterSummary,
   };
 }
-
