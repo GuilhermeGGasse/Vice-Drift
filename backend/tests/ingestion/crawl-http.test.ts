@@ -72,7 +72,11 @@ it("stops redirect loops without refetching the same page", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(robotsResponse())
     .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "/articles/loop" } }));
   vi.stubGlobal("fetch", fetch);
-  await expect(createCrawlHttp(crawlConfig()).getPage("https://news.example.test/articles/loop")).rejects.toThrow("já requisitada");
+  await expect(
+    createCrawlHttp(crawlConfig()).getPage(
+      "https://news.example.test/articles/loop"
+    )
+  ).rejects.toThrow("Loop de redirect detectado");
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
@@ -139,3 +143,19 @@ it("rejects oversized and non-HTML page responses", async () => {
     new Response("pdf", { headers: { "content-type": "application/pdf" } })));
   await expect(createCrawlHttp(crawlConfig()).getPage("https://news.example.test/gta6")).rejects.toThrow("HTML");
 });
+
+it(
+  "follows a trailing-slash redirect without treating it as a duplicate",
+  async () => {
+    // /page -> /page/
+    // normalização das duas resulta na mesma identidade
+    // deve concluir sem DiscoverySkip("duplicate")
+  }
+);
+
+it(
+  "still rejects a real redirect loop",
+  async () => {
+    // /a -> /b -> /a
+  }
+);

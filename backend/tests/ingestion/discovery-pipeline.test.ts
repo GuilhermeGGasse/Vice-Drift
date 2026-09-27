@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ parse: vi.fn(), get: vi.fn(), register: vi.fn(), update: vi.fn(),
-  state: vi.fn(), insert: vi.fn(), claim: vi.fn(), embedding: vi.fn(), translate: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  parse: vi.fn(), get: vi.fn(), register: vi.fn(), update: vi.fn(),
+  state: vi.fn(), insert: vi.fn(), claim: vi.fn(), embedding: vi.fn(), translate: vi.fn()
+}));
 vi.mock("rss-parser", () => ({ default: class { parseURL = mocks.parse; } }));
-vi.mock("../../services/ingestion/ingestion-registry.js", () => ({ getIngestionItem: mocks.get,
-  registerIngestionItem: mocks.register, updateIngestionStatus: mocks.update, MAX_INGESTION_ATTEMPTS: 3 }));
+vi.mock("../../services/ingestion/ingestion-registry.js", () => ({
+  getIngestionItem: mocks.get,
+  registerIngestionItem: mocks.register, updateIngestionStatus: mocks.update, MAX_INGESTION_ATTEMPTS: 3
+}));
 vi.mock("../../services/ingestion/db.js", () => ({ getArticleEmbeddingState: mocks.state, insertArticleEmbeddings: mocks.insert }));
 vi.mock("../../services/ingestion/discovery-state.js", () => ({ claimDiscovery: mocks.claim }));
 vi.mock("../../services/ingestion/embedding.js", () => ({ generateEmbedding: mocks.embedding }));
@@ -27,8 +31,12 @@ beforeEach(() => {
   mocks.claim.mockResolvedValue(true);
   mocks.embedding.mockResolvedValue([0.1, 0.2]);
   mocks.translate.mockImplementation(async (text: string) => text);
-  mocks.parse.mockResolvedValue({ items: [{ title: "GTA 6 gameplay trailer", link: `${root}/articles/a`,
-    contentSnippet: "Rockstar Games confirmed a trailer.", content: articleHtml(), isoDate: "2026-09-24T10:00:00Z" }] });
+  mocks.parse.mockResolvedValue({
+    items: [{
+      title: "GTA 6 gameplay trailer", link: `${root}/articles/a`,
+      contentSnippet: "Rockstar Games confirmed a trailer.", content: articleHtml(), isoDate: "2026-09-24T10:00:00Z"
+    }]
+  });
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -96,17 +104,25 @@ it("never accepts a navigation page disguised as a candidate", async () => {
 });
 
 it("missing page dates are explicitly marked as fallback", async () => {
-  const { article } = await prepareArticle({ kind: "article", via: "crawl", source,
+  const { article } = await prepareArticle({
+    kind: "article", via: "crawl", source,
     url: `${root}/articles/a`, requestedUrl: `${root}/articles/a`,
-    html: articleHtml().replace('2026-09-24T10:00:00Z', 'not-a-date') });
+    html: articleHtml().replace('2026-09-24T10:00:00Z', 'not-a-date')
+  });
   expect(article.publishedAtSource).toBe("fallback");
   expect(article.publishedAt).toBe(new Date().toISOString());
 });
 
 it("fails extraction on missing selectors rather than ingesting whole pages", async () => {
-  const candidate: ArticleCandidate = { kind: "article", via: "crawl", source,
-    url: `${root}/articles/a`, requestedUrl: `${root}/articles/a`, html: "<h1>GTA 6</h1><nav>Menu only</nav>" };
-  await expect(processArticleCandidate(candidate)).rejects.toThrow("vazio");
+  const candidate: ArticleCandidate = {
+    kind: "article", via: "crawl", source,
+    url: `${root}/articles/a`, requestedUrl: `${root}/articles/a`, html: "<h1>GTA 6</h1><nav>Menu only</nav>"
+  };
+  await expect(
+    processArticleCandidate(candidate)
+  ).rejects.toThrow(
+    'Nenhum elemento encontrado usando o seletor "article p"'
+  );
   expect(mocks.embedding).not.toHaveBeenCalled();
   expect(mocks.update).toHaveBeenCalledWith(candidate.url, "failed", expect.any(Object));
 });

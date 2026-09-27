@@ -18,13 +18,19 @@ export interface SourceConfig {
 export interface ExtractionConfig {
   contentSelector?: string;
   titleSelector?: string;
+
   /** Prefer full RSS paragraphs; short bodies still fall back to article HTML. */
   feedContent?: "prefer" | "ignore";
+
   /** Replaces default ordered Markdown rules; [] disables optional cleaning. */
   cleanerRules?: readonly MarkdownCleanerRule[];
+
   /** Domain lookup for legacy URL-only extraction callers. */
   hosts?: string[];
   includeSubdomains?: boolean;
+
+  /** Elements removed from the selected HTML article body before text extraction. */
+  removeSelectors?: readonly string[];
 }
 // Compatibility for existing IGN URL-only scripts; not an activated source.
 export const legacyHtmlExtractors: ExtractionConfig[] = [
@@ -49,6 +55,8 @@ export interface CrawlConfig {
   delayMs: number;
   maxDurationMs: number;
   cooldownMs: number;
+
+  maxHtmlBytes?: number;
 }
 
 export interface FirecrawlDiscoveryConfig {
@@ -169,6 +177,62 @@ export const sources: ContentSource[] = [
         '[data-context="newswire-article"] span[class^="rockstargames-modules-core-newswire-article"]',
     },
   },
+  {
+    id: "pcgamer",
+    name: "PC Gamer",
+    sourceTier: "high",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: [
+        "pcgamer.com",
+      ],
+      includeSubdomains: true,
+
+      titleSelector: "h1",
+      contentSelector: "#article-body",
+
+      removeSelectors: [
+        "#utility-bar",
+        ".newsletter-form__wrapper--inbodyContent",
+        'div[class~="my-6"][class~="w-full"][class~="overflow-hidden"][class~="rounded-[10px]"][class~="lg:my-8"]',
+        ".ecom-root",
+      ],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.pcgamer.com/grand-theft-auto-6",
+      ],
+
+      allowedHosts: [
+        "www.pcgamer.com",
+        "pcgamer.com",
+      ],
+
+      navigationPaths: [
+        "/grand-theft-auto-6$",
+        "/grand-theft-auto-6/page/*",
+      ],
+
+      articlePaths: [
+        "/games/grand-theft-auto/*",
+      ],
+
+      excludePaths: [],
+
+      maxDepth: 2,
+      maxPages: 10,
+      maxQueueSize: 30,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+
+      maxHtmlBytes: 5_000_000,
+    },
+  }
 ];
 
 /**

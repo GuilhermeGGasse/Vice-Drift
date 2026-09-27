@@ -51,7 +51,7 @@ export async function prepareArticle(
     const filterSummary =
       normalizeText(
         prepared.description ||
-          content.slice(0, 1000)
+        content.slice(0, 1000)
       ).slice(0, 1000);
 
     const article: PreparedArticle = {
@@ -158,19 +158,47 @@ export async function prepareArticle(
 
   const publishedAtSource:
     PublishedAtSource =
-      Number.isFinite(dateMs)
-        ? "page"
-        : "fallback";
+    Number.isFinite(dateMs)
+      ? "page"
+      : "fallback";
 
   $(
     "script, style, nav, footer, header, aside"
   ).remove();
 
-  const paragraphs =
+  const contentRoots =
     $(
       source.extraction
         .contentSelector
-    )
+    );
+
+  if (
+    contentRoots.length === 0
+  ) {
+    throw new Error(
+      `Nenhum elemento encontrado usando o seletor "${source.extraction.contentSelector}" para ${url}`
+    );
+  }
+
+  for (
+    const removeSelector of
+    source.extraction
+      .removeSelectors ?? []
+  ) {
+    const selector =
+      removeSelector.trim();
+
+    if (!selector) {
+      continue;
+    }
+
+    contentRoots
+      .find(selector)
+      .remove();
+  }
+
+  const paragraphs =
+    contentRoots
       .map((_, element) =>
         $(element)
           .text()
@@ -192,34 +220,34 @@ export async function prepareArticle(
   const filterSummary =
     normalizeText(
       description ||
-        paragraphs[0] ||
-        ""
+      paragraphs[0] ||
+      ""
     ).slice(0, 1000);
 
   const article:
     PreparedArticle = {
-      source:
-        source.id,
-      sourceTier:
-        source.sourceTier,
-      url,
-      title,
-      language:
-        source.language,
-      status:
-        source.defaultStatus,
-      content,
-      publishedAt:
-        Number.isFinite(
+    source:
+      source.id,
+    sourceTier:
+      source.sourceTier,
+    url,
+    title,
+    language:
+      source.language,
+    status:
+      source.defaultStatus,
+    content,
+    publishedAt:
+      Number.isFinite(
+        dateMs
+      )
+        ? new Date(
           dateMs
-        )
-          ? new Date(
-              dateMs
-            ).toISOString()
-          : new Date()
-              .toISOString(),
-      publishedAtSource,
-    };
+        ).toISOString()
+        : new Date()
+          .toISOString(),
+    publishedAtSource,
+  };
 
   console.log(
     JSON.stringify({

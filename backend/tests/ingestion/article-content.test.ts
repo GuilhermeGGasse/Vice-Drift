@@ -26,5 +26,11 @@ it("rejects unsupported domain substrings", async () => {
 
 it("fails on selector drift instead of collecting the entire page", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<main><p>Other layout</p></main>")));
-  await expect(extractArticleContent("https://www.gamespot.com/a")).rejects.toThrow("Nenhum conteúdo");
+  await expect(
+    extractArticleContent(
+      "https://www.gamespot.com/a"
+    )
+  ).rejects.toThrow(
+    'Nenhum elemento encontrado usando o seletor ".entry-content p"'
+  );
 });
