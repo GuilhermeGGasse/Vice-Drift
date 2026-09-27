@@ -24,7 +24,7 @@ export async function prepareArticle(
   if (candidate.via === "rss") {
     return {
       article: await prepareRssArticle(
-        candidate.item
+        candidate.item, candidate.source
       ),
       filterSummary:
         candidate.item.summary,
@@ -35,7 +35,7 @@ export async function prepareArticle(
     const prepared =
       prepareFirecrawlArticle(
         candidate.scraped,
-        candidate.source.id
+        candidate.source
       );
 
     const content =

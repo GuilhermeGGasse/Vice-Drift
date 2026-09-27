@@ -1,0 +1,126 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes existing preparation for gamespot 1`] = `
+{
+  "factual": {
+    "content": "The advertisement depicts Vice City.
+A developer discussed Related Stories in an interview.
+About the Authors is mentioned in this sentence.
+A vehicle shown in the trailer
+[Watch the trailer](https://youtube.com/watch?v=1)",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "headings": {
+    "content": "Opening facts.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "mixed": {
+    "content": "Leonida skyline
+GTA 6 factual paragraph about the trailer.
+
+Rockstar Games
+The trailer shows two protagonists.
+
+Useful ending.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "social": {
+    "content": "Actual post text.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+}
+`;
+
+exports[`freezes existing preparation for new-source 1`] = `
+{
+  "factual": {
+    "content": "The advertisement depicts Vice City.
+A developer discussed Related Stories in an interview.
+About the Authors is mentioned in this sentence.
+A vehicle shown in the trailer
+[Watch the trailer](https://youtube.com/watch?v=1)",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "headings": {
+    "content": "Opening facts.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "mixed": {
+    "content": "Leonida skyline
+GTA 6 factual paragraph about the trailer.
+
+Rockstar Games
+The trailer shows two protagonists.
+
+[Skip to content](https://example.test/main)
+Advertisement
+Useful ending.
+## About the Authors
+Author biography.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "social": {
+    "content": "Actual post text.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+}
+`;
+
+exports[`freezes existing preparation for rockstar 1`] = `
+{
+  "factual": {
+    "content": "The advertisement depicts Vice City.
+A developer discussed Related Stories in an interview.
+About the Authors is mentioned in this sentence.
+A vehicle shown in the trailer
+[Watch the trailer](https://youtube.com/watch?v=1)",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "headings": {
+    "content": "Opening facts.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "mixed": {
+    "content": "Leonida skyline
+GTA 6 factual paragraph about the trailer.
+
+Rockstar Games
+The trailer shows two protagonists.
+
+[Skip to content](https://example.test/main)
+Advertisement
+Useful ending.
+## About the Authors
+Author biography.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+  "social": {
+    "content": "Actual post text.",
+    "description": "Details",
+    "title": "GTA 6 trailer",
+    "url": "https://example.test/article",
+  },
+}
+`;

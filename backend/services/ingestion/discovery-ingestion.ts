@@ -13,10 +13,6 @@ import {
 } from "./crawl.js";
 
 import {
-  discoverFirecrawlArticles,
-} from "./firecrawl-discovery.js";
-
-import {
   processArticleCandidates,
 } from "./article-pipeline.js";
 
@@ -38,6 +34,7 @@ import type {
 export async function runHybridIngestion(
   options: {
     dryRun?: boolean;
+    preview?: boolean;
     sources?: ContentSource[];
   } = {}
 ) {
@@ -68,6 +65,7 @@ export async function runHybridIngestion(
     prepared: 0,
     failed: 0,
     discoveryFailures: 0,
+    discoveryRejected: 0,
     duplicates: 0,
   };
 
@@ -79,6 +77,7 @@ export async function runHybridIngestion(
         candidates,
         {
           dryRun: options.dryRun,
+          preview: options.preview,
           eventPrefix:
             "discovery_batch",
         }
@@ -172,6 +171,7 @@ export async function runHybridIngestion(
     }
 
     try {
+      const { discoverFirecrawlArticles } = await import("./firecrawl-discovery.js");
       const result =
         await discoverFirecrawlArticles(
           source,
@@ -185,6 +185,7 @@ export async function runHybridIngestion(
       totals.discoveryFailures +=
         result.failed;
 
+      totals.discoveryRejected += result.rejected;
       totals.duplicates +=
         result.duplicates;
 
@@ -285,6 +286,7 @@ export async function ingestManualUrl(
   raw: string,
   options: {
     dryRun?: boolean;
+    preview?: boolean;
   } = {}
 ) {
   if (
@@ -462,6 +464,7 @@ export async function ingestManualUrl(
     {
       dryRun:
         options.dryRun,
+      preview: options.preview,
       eventPrefix:
         "manual",
     }

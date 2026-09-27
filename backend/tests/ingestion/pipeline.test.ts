@@ -107,7 +107,7 @@ it("falls back to article HTML only for insufficient feed content", async () => 
   const article = await prepareRssArticle({ ...base, status: "verified", summary: "", feedContent: "<p>Short summary</p>" });
   expect(article.content).toBe(base.content);
   expect(article.sourceTier).toBe("high");
-  expect(mocks.extract).toHaveBeenCalledWith(base.url);
+  expect(mocks.extract).toHaveBeenCalledWith(base.url, expect.objectContaining({ contentSelector: ".entry-content p" }));
 });
 
 it("does not lower the minimum length when the fallback is also short", async () => {
@@ -119,7 +119,7 @@ it("preserves tier in the fetched HTML path", async () => {
   mocks.extract.mockResolvedValue(base.content);
   const article = await prepareRssArticle({ ...base, source: "other", sourceTier: "medium", status: "verified", summary: "", feedContent: "" });
   expect(article.sourceTier).toBe("medium");
-  expect(mocks.extract).toHaveBeenCalledWith(base.url);
+  expect(mocks.extract).toHaveBeenCalledWith(base.url, undefined);
 });
 
 it("keeps RSS source failure isolated", async () => {

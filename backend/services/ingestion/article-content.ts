@@ -1,3 +1,4 @@
+import { sources, legacyHtmlExtractors, type ExtractionConfig } from "./sources.js";
 // services/ingestion/article-content.ts
 
 import * as cheerio from "cheerio";
@@ -9,13 +10,10 @@ const ARTICLE_FETCH_TIMEOUT_MS = 10_000;
 function getSelectorForUrl(url: string): string {
   const hostname = new URL(url).hostname;
 
-  if (hostname === "ign.com" || hostname.endsWith(".ign.com")) {
-    return ".article-content p";
-  }
-
-  if (hostname === "gamespot.com" || hostname.endsWith(".gamespot.com")) {
-    return ".entry-content p";
-  }
+  const config = [...sources.map(source => source.extraction), ...legacyHtmlExtractors]
+    .find(extraction => extraction?.hosts?.some(host => hostname === host ||
+      (extraction.includeSubdomains && hostname.endsWith("." + host))));
+  if (config?.contentSelector) return config.contentSelector;
 
   throw new Error(
     `Nenhum extrator configurado para o domínio: ${hostname}`
@@ -23,7 +21,8 @@ function getSelectorForUrl(url: string): string {
 }
 
 export async function extractArticleContent(
-  url: string
+  url: string,
+  extraction?: ExtractionConfig,
 ): Promise<string> {
   let response: Response;
 
@@ -66,7 +65,7 @@ export async function extractArticleContent(
 
   $("script, style, nav, footer, header, aside").remove();
 
-  const selector = getSelectorForUrl(response.url || url);
+  const selector = extraction?.contentSelector ?? getSelectorForUrl(response.url || url);
 
   const paragraphs = $(selector)
     .map((_, element) =>

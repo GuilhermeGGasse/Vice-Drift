@@ -85,3 +85,19 @@ export function validateCrawlConfig(config: CrawlConfig): void {
     if (!crawlPageKind(url, config)) throw new Error(`URL inicial fora dos caminhos permitidos: ${url}`);
   }
 }
+
+/** Preserve original keys, plus the trailing-slash variant used by older RSS rows. */
+export function discoveryUrlAliases(...urls: string[]): string[] {
+  const aliases = new Set<string>();
+  for (const raw of urls) {
+    aliases.add(raw);
+    const normalized = normalizeDiscoveryUrl(raw);
+    aliases.add(normalized);
+    const parsed = new URL(normalized);
+    if (parsed.pathname !== "/") {
+      parsed.pathname += "/";
+      aliases.add(parsed.href);
+    }
+  }
+  return [...aliases];
+}

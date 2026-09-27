@@ -1,3 +1,4 @@
+import { sources, type SourceConfig } from "./sources.js";
 import type { SourceTier } from "./epistemic-types.js";
 import * as cheerio from "cheerio";
 
@@ -37,13 +38,14 @@ function extractFeedHtmlContent(html: string): string {
 }
 
 export async function prepareRssArticle(
-  item: CollectedRssItem
+  item: CollectedRssItem,
+  source: SourceConfig | undefined = sources.find(source => source.id === item.source),
 ): Promise<PreparedArticle> {
   let content: string;
   let extractionMethod = "article-html";
 
   if (
-    item.source === "gamespot" &&
+    source?.extraction?.feedContent === "prefer" &&
     item.feedContent.trim()
   ) {
     content = extractFeedHtmlContent(
@@ -53,12 +55,12 @@ export async function prepareRssArticle(
     if (content.length < MIN_ARTICLE_CHARS) {
       console.warn(JSON.stringify({ event: "rss_content_fallback", url: item.url,
         feedChars: content.length, reason: "feed-too-short" }));
-      content = await extractArticleContent(item.url);
+      content = await extractArticleContent(item.url, source?.extraction);
       extractionMethod = "article-html-fallback";
     }
   } else {
     content = await extractArticleContent(
-      item.url
+      item.url, source?.extraction
     );
   }
 

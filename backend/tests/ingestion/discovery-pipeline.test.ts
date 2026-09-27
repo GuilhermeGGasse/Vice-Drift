@@ -17,7 +17,7 @@ import type { ArticleCandidate } from "../../services/ingestion/discovery-types.
 
 const root = "https://news.example.test";
 // Reuses the existing GameSpot feed-content adapter; the HTTP domain is a fixture.
-const source = { ...crawlSource(), id: "gamespot", feedUrl: `${root}/feed.xml` };
+const source = { ...crawlSource(), id: "gamespot", extraction: { ...crawlSource().extraction, feedContent: "prefer" as const }, feedUrl: `${root}/feed.xml` };
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -8,6 +8,7 @@ import type {
 
 import type {
   ContentSource,
+  FirecrawlDiscoveryConfig,
 } from "./sources.js";
 
 import {
@@ -19,7 +20,8 @@ import {
 } from "./firecrawl.service.js";
 
 import {
-  normalizeDiscoveryUrl,
+  assertAllowedHost,
+  discoveryUrlAliases,
 } from "./url-policy.js";
 
 export interface FirecrawlDiscoveryResult {
@@ -34,6 +36,20 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+}
+
+/** Local policy is authoritative; provider map/search results are not trusted URLs. */
+export function allowedFirecrawlUrl(raw: string, config: FirecrawlDiscoveryConfig): string {
+  const url = assertAllowedHost(raw, config.allowedHosts ?? [new URL(config.mapUrl).hostname]);
+  const path = url.pathname;
+  if (/%(?:2f|5c|00|25)/i.test(path)) throw new Error("ambiguous-path");
+  const decoded = decodeURIComponent(path);
+  if (config.excludedPathPrefixes?.some(prefix => path.startsWith(prefix) || decoded.startsWith(prefix))) {
+    throw new Error("path-excluded");
+  }
+  if (config.allowedPathPrefixes?.length && !config.allowedPathPrefixes.some(prefix =>
+    path.startsWith(prefix) && decoded.startsWith(prefix))) throw new Error("path-not-allowed");
+  return url.href;
 }
 
 export async function discoverFirecrawlArticles(
@@ -55,6 +71,13 @@ export async function discoverFirecrawlArticles(
     );
   }
 
+  const config = source.firecrawl;
+  assertAllowedHost(config.mapUrl, config.allowedHosts ?? [new URL(config.mapUrl).hostname]);
+  if (!Number.isSafeInteger(config.limit) || config.limit <= 0 ||
+      !Number.isSafeInteger(config.scrapeDelayMs ?? 0) || (config.scrapeDelayMs ?? 0) < 0 ||
+      [...(config.allowedPathPrefixes ?? []), ...(config.excludedPathPrefixes ?? [])].some(path => !path.startsWith("/"))) {
+    throw new Error("Configuração Firecrawl inválida.");
+  }
   const firecrawl = new FirecrawlApp({
     apiKey: env.FIRECRAWL_API_KEY,
   });
@@ -83,49 +106,17 @@ export async function discoverFirecrawlArticles(
     ? null
     : await import("./ingestion-registry.js");
 
-  for (const link of result.links ?? []) {
+  for (const link of (result.links ?? []).slice(0, config.limit)) {
     const rawUrl = link.url;
 
     let url: string;
 
     try {
-      url = normalizeDiscoveryUrl(rawUrl);
-
-      const allowedPathPrefixes =
-        source.firecrawl.allowedPathPrefixes;
-
-      if (
-        allowedPathPrefixes?.length
-      ) {
-        const pathname =
-          new URL(url).pathname;
-
-        const allowed =
-          allowedPathPrefixes.some(
-            (prefix) =>
-              pathname.startsWith(prefix)
-          );
-
-        if (!allowed) {
-          skipped++;
-
-          console.log(
-            JSON.stringify({
-              event:
-                "firecrawl_discovery_skipped",
-              source:
-                source.id,
-              url,
-              reason:
-                "path-not-allowed",
-            })
-          );
-
-          continue;
-        }
-      }
-    } catch {
+      url = allowedFirecrawlUrl(rawUrl, config);
+    } catch (error) {
       skipped++;
+      console.log(JSON.stringify({ event: "firecrawl_discovery_skipped", source: source.id,
+        url: rawUrl, reason: error instanceof Error ? error.message : "invalid-url" }));
       continue;
     }
 
@@ -143,10 +134,7 @@ export async function discoverFirecrawlArticles(
     if (registry) {
       let terminal = false;
 
-      for (const alias of new Set([
-        rawUrl,
-        url,
-      ])) {
+      for (const alias of discoveryUrlAliases(rawUrl, url)) {
         const existing =
           await registry.getIngestionItem(
             alias
@@ -234,13 +222,18 @@ export async function discoverFirecrawlArticles(
         );
       }
 
+      hasScraped = true; // Failed requests also consume provider capacity.
       const scraped =
         await scrapeArticleWithFirecrawl(
           url
         );
 
-      hasScraped = true;
-
+      const finalUrl = allowedFirecrawlUrl(scraped.url, config);
+      if (finalUrl !== url && options.seenUrls.has(finalUrl)) {
+        duplicates++;
+        continue;
+      }
+      options.seenUrls.add(finalUrl);
       candidates.push({
         kind:
           "article",
@@ -248,7 +241,7 @@ export async function discoverFirecrawlArticles(
           "firecrawl",
         source,
         url:
-          scraped.url,
+          finalUrl,
         requestedUrl:
           rawUrl,
         scraped,
@@ -272,6 +265,9 @@ export async function discoverFirecrawlArticles(
     }
   }
 
+  console.log(JSON.stringify({ event: "firecrawl_source_summary", source: source.id,
+    mapped: result.links?.length ?? 0, considered: Math.min(result.links?.length ?? 0, config.limit),
+    candidates: candidates.length, failed, duplicates, rejected, skipped, dryRun: !!options.dryRun }));
   return {
     candidates,
     failed,

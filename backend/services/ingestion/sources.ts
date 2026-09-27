@@ -1,3 +1,4 @@
+import { DEFAULT_MARKDOWN_RULES, type MarkdownCleanerRule } from "./markdown-cleaners.js";
 import type { SourceTier } from "./epistemic-types.js";
 
 export interface SourceConfig {
@@ -7,15 +8,28 @@ export interface SourceConfig {
   language: string;
   defaultStatus: "verified" | "rumor";
 
-  extraction?: {
-    contentSelector: string;
-    titleSelector?: string;
-  };
+  extraction?: ExtractionConfig;
 
   crawl?: CrawlConfig;
 
   firecrawl?: FirecrawlDiscoveryConfig;
 }
+
+export interface ExtractionConfig {
+  contentSelector?: string;
+  titleSelector?: string;
+  /** Prefer full RSS paragraphs; short bodies still fall back to article HTML. */
+  feedContent?: "prefer" | "ignore";
+  /** Replaces default ordered Markdown rules; [] disables optional cleaning. */
+  cleanerRules?: readonly MarkdownCleanerRule[];
+  /** Domain lookup for legacy URL-only extraction callers. */
+  hosts?: string[];
+  includeSubdomains?: boolean;
+}
+// Compatibility for existing IGN URL-only scripts; not an activated source.
+export const legacyHtmlExtractors: ExtractionConfig[] = [
+  { hosts: ["ign.com"], includeSubdomains: true, contentSelector: ".article-content p" },
+];
 
 export interface CrawlConfig {
   startUrls: string[];
@@ -44,7 +58,9 @@ export interface FirecrawlDiscoveryConfig {
   sitemap: "include" | "skip" | "only";
   includeSubdomains: boolean;
 
+  allowedHosts?: string[];
   allowedPathPrefixes?: string[];
+  excludedPathPrefixes?: string[];
 
   scrapeDelayMs?: number;
 }
@@ -58,7 +74,8 @@ export type ContentSource =
   | (SourceConfig & {
     crawl: CrawlConfig;
     feedUrl?: undefined;
-  });
+  })
+  | (SourceConfig & { firecrawl: FirecrawlDiscoveryConfig; feedUrl?: undefined });
 
 export function hasRss(
   source: ContentSource
@@ -78,8 +95,15 @@ export const sources: ContentSource[] = [
     language: "en-US",
     defaultStatus: "verified",
 
+    extraction: {
+      hosts: ["gamespot.com"], includeSubdomains: true,
+      contentSelector: ".entry-content p", feedContent: "prefer",
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines", "author-footer"],
+    },
+
     firecrawl: {
       mapUrl: "https://www.gamespot.com",
+      allowedHosts: ["www.gamespot.com", "gamespot.com"],
       search: "Grand Theft Auto VI",
       limit: 50,
       sitemap: "include",
@@ -102,6 +126,7 @@ export const sources: ContentSource[] = [
 
     firecrawl: {
       mapUrl: "https://www.rockstargames.com/newswire",
+      allowedHosts: ["www.rockstargames.com"],
       search: "Grand Theft Auto VI",
       limit: 50,
       sitemap: "include",

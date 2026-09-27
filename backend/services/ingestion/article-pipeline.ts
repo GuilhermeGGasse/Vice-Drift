@@ -1,7 +1,7 @@
 import type { ArticleCandidate } from "./discovery-types.js";
 import { evaluateArticle } from "./article-filter.js";
 import { prepareArticle } from "./prepare-article.js";
-import { normalizeDiscoveryUrl } from "./url-policy.js";
+import { discoveryUrlAliases } from "./url-policy.js";
 import {
   InsufficientArticleContentError,
 } from "./firecrawl-article.js";
@@ -18,6 +18,7 @@ export async function processArticleCandidate(
   candidate: ArticleCandidate,
   options: {
     dryRun?: boolean;
+    preview?: boolean;
 
     /** Only the legacy RSS adapter uses this:
      * collection already registered/filtered the item.
@@ -62,13 +63,7 @@ export async function processArticleCandidate(
 
   try {
     if (registry && !acceptedRss) {
-      const aliases = new Set([
-        url,
-        normalizeDiscoveryUrl(url),
-        via === "rss"
-          ? url
-          : candidate.requestedUrl,
-      ]);
+      const aliases = discoveryUrlAliases(url, via === "rss" ? url : candidate.requestedUrl);
 
       for (const alias of aliases) {
         const existing =
@@ -152,8 +147,13 @@ export async function processArticleCandidate(
         getArticleEmbeddingState,
       } = await import("./db.js");
 
-      const state =
-        await getArticleEmbeddingState(url);
+      const states = [];
+      for (const alias of discoveryUrlAliases(url, via === "rss" ? url : candidate.requestedUrl)) {
+        states.push(await getArticleEmbeddingState(alias));
+      }
+      // An incomplete legacy alias must never be hidden by a complete canonical URL.
+      const state = states.includes("legacy-or-partial") ? "legacy-or-partial"
+        : states.includes("complete") ? "complete" : "absent";
 
       if (
         state === "legacy-or-partial"
@@ -233,6 +233,7 @@ export async function processArticleCandidate(
     }
 
     if (options.dryRun) {
+      if (options.preview) console.log(JSON.stringify({ event: "article_preview", via, article: prepared.article }));
       return "prepared";
     }
 
@@ -375,6 +376,7 @@ export async function processArticleCandidates(
   candidates: ArticleCandidate[],
   options: {
     dryRun?: boolean;
+    preview?: boolean;
     rssAlreadyAccepted?: boolean;
     delayMs?: number;
     eventPrefix?: string;
