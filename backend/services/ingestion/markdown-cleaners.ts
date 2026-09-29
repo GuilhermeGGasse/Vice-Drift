@@ -123,25 +123,49 @@ function cleanSocialEmbeds(
     .trim();
 }
 
+function cleanIframes(markdown: string): string {
+  return markdown
+    .replace(/<iframe[\s\S]*?(?:<\/iframe>|\/>)/gi, "")
+    .replace(/<iframe[^>]*>/gi, "")
+    .trim();
+}
 
-export const DEFAULT_MARKDOWN_RULES = ["skip-menu", "markdown-images", "video-ui", "related-stories", "social-embeds"] as const;
-export type MarkdownCleanerRule = typeof DEFAULT_MARKDOWN_RULES[number] | "skip-content-link" | "advertisement-lines" | "author-footer";
+export const DEFAULT_MARKDOWN_RULES = [
+  "skip-menu",
+  "markdown-images",
+  "video-ui",
+  "related-stories",
+  "social-embeds",
+  "iframes",
+] as const;
+
+export type MarkdownCleanerRule =
+  | typeof DEFAULT_MARKDOWN_RULES[number]
+  | "skip-content-link"
+  | "advertisement-lines"
+  | "author-footer";
+
 function cutAtHeading(content: string, heading: RegExp): string {
   const index = content.search(heading);
   return index < 0 ? content : content.slice(0, index);
 }
-// Heading rules truncate the remainder: opt in only after inspecting source samples.
+
 const cleaners: Record<MarkdownCleanerRule, (content: string) => string> = {
-  "skip-menu": content => content.replace(/^\s*Skip the Menu\s*/i, ""),
-  "markdown-images": content => content.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1"),
-  "video-ui": content => content.replace(/^\s*Tap to unmute\s*$/gim, ""),
-  "related-stories": content => cutAtHeading(content, /^#{1,6}\s+Related Stories\s*$/im),
+  "skip-menu": (content) => content.replace(/^\s*Skip the Menu\s*/i, ""),
+  "markdown-images": (content) => content.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1"),
+  "video-ui": (content) => content.replace(/^\s*Tap to unmute\s*$/gim, ""),
+  "related-stories": (content) => cutAtHeading(content, /^#{1,6}\s+Related Stories\s*$/im),
   "social-embeds": cleanSocialEmbeds,
-  "skip-content-link": content => content.replace(/^\s*\[Skip to content\]\([^)]+\)\s*$/gim, ""),
-  "advertisement-lines": content => content.replace(/^\s*Advertisement\s*$/gim, ""),
-  "author-footer": content => cutAtHeading(content, /^#{1,6}\s+About the Authors\s*$/im),
+  "iframes": cleanIframes,
+  "skip-content-link": (content) => content.replace(/^\s*\[Skip to content\]\([^)]+\)\s*$/gim, ""),
+  "advertisement-lines": (content) => content.replace(/^\s*Advertisement\s*$/gim, ""),
+  "author-footer": (content) => cutAtHeading(content, /^#{1,6}\s+About the Authors\s*$/im),
 };
-export function cleanMarkdown(markdown: string, rules: readonly MarkdownCleanerRule[] = DEFAULT_MARKDOWN_RULES): string {
+
+export function cleanMarkdown(
+  markdown: string,
+  rules: readonly MarkdownCleanerRule[] = DEFAULT_MARKDOWN_RULES
+): string {
   let content = markdown;
   const changes: { rule: MarkdownCleanerRule; beforeChars: number; afterChars: number }[] = [];
   for (const rule of rules) {

@@ -232,7 +232,52 @@ export const sources: ContentSource[] = [
 
       maxHtmlBytes: 5_000_000,
     },
-  }
+  },
+  {
+    id: "kotaku",
+    name: "Kotaku",
+    sourceTier: "high",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["kotaku.com"],
+      includeSubdomains: true,
+      titleSelector: "h1.entry-title",
+      contentSelector: "div.entry-content",
+      removeSelectors: [
+        ".twitter-tweet",
+        'div.not-prose:has(> div.aspect-video > cnx.cnx-main-container)',
+        "[data-openweb-ad]",
+        ".od-wrapper",
+        "iframe",
+      ],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://kotaku.com/tag/grand-theft-auto-6",
+      ],
+      allowedHosts: ["www.kotaku.com", "kotaku.com"],
+      navigationPaths: [
+        "/tag/grand-theft-auto-6",
+      ],
+      articlePaths: [
+        "/*-200*$",
+      ],
+      excludePaths: [],
+      maxDepth: 2,
+      maxPages: 10,
+      maxQueueSize: 30,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  
+
 ];
 
 /**

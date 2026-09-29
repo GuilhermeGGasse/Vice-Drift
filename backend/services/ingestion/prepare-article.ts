@@ -163,7 +163,7 @@ export async function prepareArticle(
       : "fallback";
 
   $(
-    "script, style, nav, footer, header, aside"
+    "script, style, nav, footer, header, aside, iframe"
   ).remove();
 
   const contentRoots =
@@ -207,10 +207,16 @@ export async function prepareArticle(
       .get()
       .filter(Boolean);
 
-  const content =
+  let content =
     normalizeText(
       paragraphs.join("\n\n")
     );
+
+  // Limpeza adicional de força bruta para eliminar qualquer tag iframe residual
+  content = content
+    .replace(/<iframe[\s\S]*?(?:<\/iframe>|\/>)/gi, "")
+    .replace(/<iframe[^>]*>/gi, "")
+    .trim();
 
   validateArticleContent(
     content,

@@ -81,9 +81,21 @@ async function readLimited(
     reader.releaseLock();
   }
 
-  return Buffer.concat(
-    chunks
-  ).toString("utf8");
+  const buffer = Buffer.concat(chunks);
+
+  // Verifica o charset no header content-type, se houver (ex: charset=iso-8859-1 ou utf-8)
+  const contentType = response.headers.get("content-type") || "";
+  const charsetMatch = contentType.match(/charset=([a-zA-Z0-9_-]+)/i);
+  const declaredCharset = charsetMatch ? charsetMatch[1].toLowerCase() : "utf-8";
+
+  // Tenta decodificar usando o charset declarado ou UTF-8 por padrão, com fallback seguro
+  try {
+    const decoder = new TextDecoder(declaredCharset, { fatal: false });
+    return decoder.decode(buffer);
+  } catch {
+    const fallbackDecoder = new TextDecoder("utf-8", { fatal: false });
+    return fallbackDecoder.decode(buffer);
+  }
 }
 
 /**
