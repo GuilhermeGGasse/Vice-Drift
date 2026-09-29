@@ -276,8 +276,446 @@ export const sources: ContentSource[] = [
       maxHtmlBytes: 5_000_000,
     },
   },
-  
+  {
+    id: "ign",
+    name: "IGN",
+    sourceTier: "high",
+    feedUrl: "https://www.ign.com/rss/v2/articles/feed",
+    //feedUrl: "https://feeds.feedburner.com/ign/games-all",
+    language: "en-US",
+    defaultStatus: "verified",
 
+    extraction: {
+      hosts: ["ign.com"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: ".article-content",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-embed",
+        ".related-content",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.ign.com/games/grand-theft-auto-6",
+      ],
+      allowedHosts: [
+        "www.ign.com",
+        "ign.com",
+      ],
+      navigationPaths: [
+        "/games/grand-theft-auto-6$",
+      ],
+      articlePaths: [
+        "/articles/*",
+      ],
+      excludePaths: [],
+      maxDepth: 2,
+      maxPages: 10,
+      maxQueueSize: 30,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  {
+    id: "eurogamer",
+    name: "Eurogamer",
+    sourceTier: "high",
+    feedUrl: "https://www.eurogamer.net/feed",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["eurogamer.net"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: "article",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-embed",
+        ".related-content",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.eurogamer.net",
+      ],
+      allowedHosts: [
+        "www.eurogamer.net",
+        "eurogamer.net",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  {
+    id: "gematsu",
+    name: "Gematsu",
+    sourceTier: "high",
+    feedUrl: "https://www.gematsu.com/feed",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["gematsu.com"],
+      includeSubdomains: true,
+      titleSelector: "h1.entry-title",
+      contentSelector: "div.entry-content",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".sharedaddy",
+        ".jp-relatedposts",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.gematsu.com",
+      ],
+      allowedHosts: [
+        "www.gematsu.com",
+        "gematsu.com",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*/*/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  /*
+  {
+    id: "techinasia",
+    name: "Tech in Asia",
+    sourceTier: "high",
+    feedUrl: "https://www.techinasia.com/feed",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["techinasia.com"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: "article",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-share",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.techinasia.com",
+      ],
+      allowedHosts: [
+        "www.techinasia.com",
+        "techinasia.com",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+
+  {
+    id: "famitsu",
+    name: "Famitsu",
+    sourceTier: "high",
+    feedUrl: "https://feeder.co/discover/92d3d13fb1/famitsu-com", // ou feed oficial correspondente
+    language: "ja", // Nativo em japonês; o pipeline traduz automaticamente para o inglês
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["famitsu.com"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: "article",
+      feedContent: "prefer",
+      removeSelectors: [
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.famitsu.com",
+      ],
+      allowedHosts: [
+        "www.famitsu.com",
+        "famitsu.com",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/news/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },*/
+  {
+    id: "playground",
+    name: "Playground.ru",
+    sourceTier: "high",
+    feedUrl: "https://www.playground.ru/rss/news.xml",
+    language: "ru", // Nativo em russo; traduzido automaticamente pelo pipeline para o inglês
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["playground.ru"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: "div.article-text, div.blog-content, div.content, div.text-container, article div.text",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-buttons",
+        ".advertisement",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.playground.ru",
+      ],
+      allowedHosts: [
+        "www.playground.ru",
+        "playground.ru",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  {
+    id: "vgc",
+    name: "Video Games Chronicle",
+    sourceTier: "high",
+    feedUrl: "https://www.videogameschronicle.com/feed/",
+    language: "en-US",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["videogameschronicle.com"],
+      includeSubdomains: true,
+      titleSelector: "h1.entry-title",
+      contentSelector: "div.entry-content",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".sharedaddy",
+        ".jp-relatedposts",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.videogameschronicle.com",
+      ],
+      allowedHosts: [
+        "www.videogameschronicle.com",
+        "videogameschronicle.com",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*/*/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  {
+    id: "stopgame",
+    name: "StopGame.ru",
+    sourceTier: "high",
+    feedUrl: "https://rss.stopgame.ru/rss_news.xml", // Feed RSS principal do StopGame
+    language: "ru",
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["stopgame.ru"],
+      includeSubdomains: true,
+      titleSelector: "h1",
+      contentSelector: "div.article-content, div.story-body, article",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-buttons",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://stopgame.ru",
+      ],
+      allowedHosts: [
+        "www.stopgame.ru",
+        "stopgame.ru",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/news/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
+  {
+    id: "adrenaline",
+    name: "Adrenaline",
+    sourceTier: "high",
+    feedUrl: "https://www.adrenaline.com.br/feed/",
+    language: "pt-BR", // Português do Brasil; sem custos de tradução
+    defaultStatus: "verified",
+
+    extraction: {
+      hosts: ["adrenaline.com.br"],
+      includeSubdomains: true,
+      titleSelector: "h1.entry-title, h1",
+      contentSelector: "div.entry-content, div.post-content, article",
+      feedContent: "prefer",
+      removeSelectors: [
+        ".social-share",
+        ".sharedaddy",
+        "iframe",
+        "script",
+        "style",
+      ],
+      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
+    },
+
+    crawl: {
+      startUrls: [
+        "https://www.adrenaline.com.br",
+      ],
+      allowedHosts: [
+        "www.adrenaline.com.br",
+        "adrenaline.com.br",
+      ],
+      navigationPaths: [
+        "/$",
+      ],
+      articlePaths: [
+        "/*/*/*",
+      ],
+      excludePaths: [],
+      maxDepth: 1,
+      maxPages: 5,
+      maxQueueSize: 20,
+      concurrency: 1,
+      delayMs: 1500,
+      maxDurationMs: 30000,
+      cooldownMs: 3600000,
+      maxHtmlBytes: 5_000_000,
+    },
+  },
 ];
 
 /**
