@@ -20,6 +20,11 @@ import {
   getProjectById,
 } from "../projects/project.service.js";
 
+import {
+  findSemanticCache,
+  saveSemanticCache,
+} from "../../services/ingestion/semantic-cache.js";
+
 import type {
   ChatConversation,
   ChatHistoryMessage,
@@ -280,9 +285,6 @@ export async function chatService(
         );
     } catch {
       // Summarization is auxiliary.
-      // Chat should continue with the
-      // previously persisted summary
-      // and recent messages.
     }
 
     conversationSummary =
@@ -316,22 +318,58 @@ export async function chatService(
       project.id;
   }
 
-  const contextualInput =
-    buildContextualInput(
-      conversationSummary,
-      history
-    );
+  // Se for uma nova conversa/mensagem sem histórico complexo, verificamos o cache semântico
+  let cachedAnswer: string | null = null;
+  if (!conversationId && !input.projectId) {
+    try {
+      const cached = await findSemanticCache(message);
+      if (cached) {
+        cachedAnswer = cached.response;
+        console.log(JSON.stringify({ event: "semantic_cache_hit", distance: cached.distance }));
+      }
+    } catch (cacheError) {
+      // O cache é otimização e não deve derrubar o chat caso ocorra falha pontual
+      console.error("Erro ao consultar cache semântico:", cacheError);
+    }
+  }
 
-  const result = await runOrchestrator({
-    type: "chat",
-    input: message,
-    contextualInput,
-    projectId:
-      conversationProjectId ??
-      undefined,
-    useRag: true,
-    topK: 5,
-  });
+  let answer: string;
+  let contextUsed: any[] = [];
+  let modelUsed: string | undefined;
+
+  if (cachedAnswer) {
+    answer = cachedAnswer;
+  } else {
+    const contextualInput =
+      buildContextualInput(
+        conversationSummary,
+        history
+      );
+
+    const result = await runOrchestrator({
+      type: "chat",
+      input: message,
+      contextualInput,
+      projectId:
+        conversationProjectId ??
+        undefined,
+      useRag: true,
+      topK: 5,
+    });
+
+    answer = result.output;
+    contextUsed = result.contextUsed;
+    modelUsed = result.metadata?.model;
+
+    // Salva no cache se for uma consulta sem ID de conversa prévio
+    if (!conversationId && !input.projectId) {
+      try {
+        await saveSemanticCache(message, answer);
+      } catch (cacheError) {
+        console.error("Erro ao salvar cache semântico:", cacheError);
+      }
+    }
+  }
 
   if (!conversationId) {
     const conversation =
@@ -354,7 +392,7 @@ export async function chatService(
   await createChatMessage(
     conversationId,
     "assistant",
-    result.output
+    answer
   );
 
   await touchChatConversation(
@@ -363,7 +401,7 @@ export async function chatService(
   );
 
   const sources: ChatSource[] =
-    result.contextUsed.map((context) => {
+    contextUsed.map((context) => {
       const metadata = context.metadata;
 
       return {
@@ -398,18 +436,15 @@ export async function chatService(
     projectId:
       conversationProjectId,
 
-    answer: result.output,
+    answer,
 
     sources,
 
     metadata: {
-      model:
-        result.metadata?.model,
+      model: modelUsed,
 
       retrievedContexts:
-        result.metadata
-          ?.retrievedContexts ??
-        result.contextUsed.length,
+        contextUsed.length,
     },
   };
 }

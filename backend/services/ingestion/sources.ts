@@ -426,55 +426,6 @@ export const sources: ContentSource[] = [
   },
   /*
   {
-    id: "techinasia",
-    name: "Tech in Asia",
-    sourceTier: "high",
-    feedUrl: "https://www.techinasia.com/feed",
-    language: "en-US",
-    defaultStatus: "verified",
-
-    extraction: {
-      hosts: ["techinasia.com"],
-      includeSubdomains: true,
-      titleSelector: "h1",
-      contentSelector: "article",
-      feedContent: "prefer",
-      removeSelectors: [
-        ".social-share",
-        "iframe",
-        "script",
-        "style",
-      ],
-      cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
-    },
-
-    crawl: {
-      startUrls: [
-        "https://www.techinasia.com",
-      ],
-      allowedHosts: [
-        "www.techinasia.com",
-        "techinasia.com",
-      ],
-      navigationPaths: [
-        "/$",
-      ],
-      articlePaths: [
-        "/*",
-      ],
-      excludePaths: [],
-      maxDepth: 1,
-      maxPages: 5,
-      maxQueueSize: 20,
-      concurrency: 1,
-      delayMs: 1500,
-      maxDurationMs: 30000,
-      cooldownMs: 3600000,
-      maxHtmlBytes: 5_000_000,
-    },
-  },
-
-  {
     id: "famitsu",
     name: "Famitsu",
     sourceTier: "high",

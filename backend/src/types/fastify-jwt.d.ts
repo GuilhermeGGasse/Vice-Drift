@@ -5,6 +5,7 @@ declare module "@fastify/jwt" {
     payload: {
       userId: string;
       email: string;
+      planType?: string;
     };
 
     user: {

@@ -61,6 +61,7 @@ export async function authRoutes(
         const token = fastify.jwt.sign({
           userId: user.id,
           email: user.email,
+          planType: 'free', // ou o valor real obtido do banco
         });
 
         return reply.status(201).send({
@@ -105,6 +106,7 @@ export async function authRoutes(
         const token = fastify.jwt.sign({
           userId: user.id,
           email: user.email,
+          planType: 'free', // ou o valor real obtido do banco
         });
 
         return reply.status(200).send({
@@ -149,4 +151,3 @@ export async function authRoutes(
     }
   );
 }
-
