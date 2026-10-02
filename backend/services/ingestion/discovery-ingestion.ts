@@ -31,6 +31,10 @@ import type {
   ArticleCandidate,
 } from "./discovery-types.js";
 
+import {
+  scrapeArticleWithFirecrawl,
+} from "./firecrawl.service.js";
+
 export async function runHybridIngestion(
   options: {
     dryRun?: boolean;
@@ -289,32 +293,7 @@ export async function ingestManualUrl(
     preview?: boolean;
   } = {}
 ) {
-  if (
-    !source.crawl ||
-    !source.extraction
-  ) {
-    throw new Error(
-      "URL manual exige política de host/caminho e extrator configurados."
-    );
-  }
-
-  validateCrawlConfig(
-    source.crawl
-  );
-
-  const url =
-    normalizeDiscoveryUrl(raw);
-
-  if (
-    crawlPageKind(
-      url,
-      source.crawl
-    ) !== "article"
-  ) {
-    throw new Error(
-      "URL manual não é um caminho de artigo permitido."
-    );
-  }
+  const url = normalizeDiscoveryUrl(raw);
 
   const registry =
     options.dryRun
@@ -365,12 +344,91 @@ export async function ingestManualUrl(
     }
   }
 
-  /*
-   * Manual ingestion still uses the
-   * controlled HTTP fetcher for now.
-   *
-   * This does not change source cooldown.
-   */
+  // Se a fonte utiliza Firecrawl, fazemos a extração via navegador protegido
+  if (source.firecrawl) {
+    try {
+      const scraped =
+        await scrapeArticleWithFirecrawl(
+          url
+        );
+
+      return processArticleCandidates(
+        [
+          {
+            kind: "article",
+            via: "firecrawl",
+            source,
+            url: scraped.url || url,
+            requestedUrl: raw,
+            scraped,
+          },
+        ],
+        {
+          dryRun:
+            options.dryRun,
+          preview: options.preview,
+          eventPrefix:
+            "manual",
+        }
+      );
+    } catch (error) {
+      if (registry) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
+        try {
+          await registry
+            .registerIngestionItem({
+              source: source.id,
+              url,
+              title: url,
+              publishedAt: null,
+              status: "seen",
+            });
+
+          await registry
+            .updateIngestionStatus(
+              url,
+              "failed",
+              {
+                lastError: message,
+                incrementAttempts: true,
+              }
+            );
+        } catch {}
+      }
+
+      throw error;
+    }
+  }
+
+  // Fallback para o método tradicional via controlled HTTP crawl
+  if (
+    !source.crawl ||
+    !source.extraction
+  ) {
+    throw new Error(
+      "URL manual exige política de host/caminho e extrator configurados."
+    );
+  }
+
+  validateCrawlConfig(
+    source.crawl
+  );
+
+  if (
+    crawlPageKind(
+      url,
+      source.crawl
+    ) !== "article"
+  ) {
+    throw new Error(
+      "URL manual não é um caminho de artigo permitido."
+    );
+  }
+
   let fetched: {
     url: string;
     html: string;
@@ -427,24 +485,7 @@ export async function ingestManualUrl(
                 true,
             }
           );
-      } catch (
-      registryError
-      ) {
-        console.error(
-          JSON.stringify({
-            event:
-              "manual_registry_failed",
-            url,
-            error:
-              registryError instanceof
-                Error
-                ? registryError.message
-                : String(
-                  registryError
-                ),
-          })
-        );
-      }
+      } catch {}
     }
 
     throw error;

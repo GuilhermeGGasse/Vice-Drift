@@ -667,6 +667,86 @@ export const sources: ContentSource[] = [
       maxHtmlBytes: 5_000_000,
     },
   },
+  {
+    id: "exame",
+    name: "Exame",
+    sourceTier: "high",
+    language: "pt-BR",
+    defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://exame.com",
+      allowedHosts: ["www.exame.com", "exame.com"],
+      search: "Grand Theft Auto VI",
+      limit: 10,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+  },
+  {
+    id: "comboinfinito",
+    name: "Combo Infinito",
+    sourceTier: "high",
+    language: "pt-BR",
+    defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.comboinfinito.com.br",
+      allowedHosts: ["www.comboinfinito.com.br", "comboinfinito.com.br"],
+      search: "Grand Theft Auto VI",
+      limit: 10,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+  },
+  {
+    id: "tecmundo",
+    name: "TecMundo (Estadão)",
+    sourceTier: "high",
+    language: "pt-BR",
+    defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.estadao.com.br",
+      allowedHosts: ["www.estadao.com.br", "estadao.com.br"],
+      search: "Grand Theft Auto VI",
+      limit: 10,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+  },
+  {
+    id: "tudocelular",
+    name: "TudoCelular",
+    sourceTier: "high",
+    language: "pt-BR",
+    defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.tudocelular.com",
+      allowedHosts: ["www.tudocelular.com", "tudocelular.com"],
+      search: "Grand Theft Auto VI",
+      limit: 10,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+  },
+  {
+    id: "omelete",
+    name: "Omelete",
+    sourceTier: "high",
+    language: "pt-BR",
+    defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.omelete.com.br",
+      allowedHosts: ["www.omelete.com.br", "omelete.com.br"],
+      search: "Grand Theft Auto VI",
+      limit: 10,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+  },
 ];
 
 /**

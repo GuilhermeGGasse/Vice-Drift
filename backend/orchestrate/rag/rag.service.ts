@@ -12,7 +12,7 @@ import type {
   RetrieveContextResult,
 } from "./rag.types.js";
 
-const MIN_RELEVANCE = 0.4;
+const MIN_RELEVANCE = 0.3;
 
 function mapSearchResultToContext(
   result: SearchResult
