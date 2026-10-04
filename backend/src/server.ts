@@ -3,6 +3,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
+import fastifyMultipart from "@fastify/multipart"; // <- Importe o multipart no topo
 
 import { env } from "./config/env.js";
 
@@ -14,6 +15,7 @@ import { authRoutes } from "../services/auth/auth.routes.js";
 
 import { activityRoutes } from "../domains/activity/activity.routes.js";
 import { chatRoutes } from "../domains/chat/chat.routes.js";
+import { mediaRoutes } from "../domains/media/media.routes.js";
 
 export function buildServer() {
   const fastify = Fastify({
@@ -35,14 +37,22 @@ export function buildServer() {
     secret: env.JWT_SECRET,
   });
 
-  fastify.register(authRoutes);
+  // 1. Registre o multipart ANTES das rotas que o utilizam
+  fastify.register(fastifyMultipart, {
+    limits: {
+      fileSize: 100 * 1024 * 1024, // Limite de 100MB
+    },
+  });
 
+  // 2. Demais rotas e serviços
+  fastify.register(authRoutes);
   fastify.register(projectRoutes);
   fastify.register(researchRoutes);
   fastify.register(ideaRoutes);
   fastify.register(screenplayRoutes);
   fastify.register(activityRoutes);
   fastify.register(chatRoutes);
-  
+  fastify.register(mediaRoutes); // Agora o multipart já está ativo quando mediaRoutes for lida
+
   return fastify;
 }

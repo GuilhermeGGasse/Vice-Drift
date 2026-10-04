@@ -281,7 +281,6 @@ export const sources: ContentSource[] = [
     name: "IGN",
     sourceTier: "high",
     feedUrl: "https://www.ign.com/rss/v2/articles/feed",
-    //feedUrl: "https://feeds.feedburner.com/ign/games-all",
     language: "en-US",
     defaultStatus: "verified",
 
@@ -331,11 +330,11 @@ export const sources: ContentSource[] = [
     name: "Eurogamer",
     sourceTier: "high",
     feedUrl: "https://www.eurogamer.net/feed",
-    language: "en-US",
+    language: "pt-PT",
     defaultStatus: "verified",
 
     extraction: {
-      hosts: ["eurogamer.net"],
+      hosts: ["eurogamer.net", "eurogamer.pt", "www.eurogamer.pt", "www.eurogamer.net"],
       includeSubdomains: true,
       titleSelector: "h1",
       contentSelector: "article",
@@ -353,10 +352,13 @@ export const sources: ContentSource[] = [
     crawl: {
       startUrls: [
         "https://www.eurogamer.net",
+        "https://www.eurogamer.pt",
       ],
       allowedHosts: [
         "www.eurogamer.net",
         "eurogamer.net",
+        "www.eurogamer.pt",
+        "eurogamer.pt",
       ],
       navigationPaths: [
         "/$",
@@ -379,16 +381,23 @@ export const sources: ContentSource[] = [
     id: "gematsu",
     name: "Gematsu",
     sourceTier: "high",
-    feedUrl: "https://www.gematsu.com/feed",
     language: "en-US",
     defaultStatus: "verified",
+
+    firecrawl: {
+      mapUrl: "https://www.gematsu.com",
+      allowedHosts: ["www.gematsu.com", "gematsu.com"],
+      search: "Grand Theft Auto VI",
+      limit: 15,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
 
     extraction: {
       hosts: ["gematsu.com"],
       includeSubdomains: true,
       titleSelector: "h1.entry-title",
       contentSelector: "div.entry-content",
-      feedContent: "prefer",
       removeSelectors: [
         ".sharedaddy",
         ".jp-relatedposts",
@@ -398,86 +407,13 @@ export const sources: ContentSource[] = [
       ],
       cleanerRules: [...DEFAULT_MARKDOWN_RULES, "skip-content-link", "advertisement-lines"],
     },
-
-    crawl: {
-      startUrls: [
-        "https://www.gematsu.com",
-      ],
-      allowedHosts: [
-        "www.gematsu.com",
-        "gematsu.com",
-      ],
-      navigationPaths: [
-        "/$",
-      ],
-      articlePaths: [
-        "/*/*/*",
-      ],
-      excludePaths: [],
-      maxDepth: 1,
-      maxPages: 5,
-      maxQueueSize: 20,
-      concurrency: 1,
-      delayMs: 1500,
-      maxDurationMs: 30000,
-      cooldownMs: 3600000,
-      maxHtmlBytes: 5_000_000,
-    },
   },
-  /*
-  {
-    id: "famitsu",
-    name: "Famitsu",
-    sourceTier: "high",
-    feedUrl: "https://feeder.co/discover/92d3d13fb1/famitsu-com", // ou feed oficial correspondente
-    language: "ja", // Nativo em japonês; o pipeline traduz automaticamente para o inglês
-    defaultStatus: "verified",
-
-    extraction: {
-      hosts: ["famitsu.com"],
-      includeSubdomains: true,
-      titleSelector: "h1",
-      contentSelector: "article",
-      feedContent: "prefer",
-      removeSelectors: [
-        "iframe",
-        "script",
-        "style",
-      ],
-      cleanerRules: [...DEFAULT_MARKDOWN_RULES],
-    },
-
-    crawl: {
-      startUrls: [
-        "https://www.famitsu.com",
-      ],
-      allowedHosts: [
-        "www.famitsu.com",
-        "famitsu.com",
-      ],
-      navigationPaths: [
-        "/$",
-      ],
-      articlePaths: [
-        "/news/*",
-      ],
-      excludePaths: [],
-      maxDepth: 1,
-      maxPages: 5,
-      maxQueueSize: 20,
-      concurrency: 1,
-      delayMs: 1500,
-      maxDurationMs: 30000,
-      cooldownMs: 3600000,
-      maxHtmlBytes: 5_000_000,
-    },
-  },*/
   {
     id: "playground",
     name: "Playground.ru",
     sourceTier: "high",
     feedUrl: "https://www.playground.ru/rss/news.xml",
-    language: "ru", // Nativo em russo; traduzido automaticamente pelo pipeline para o inglês
+    language: "ru",
     defaultStatus: "verified",
 
     extraction: {
@@ -529,6 +465,15 @@ export const sources: ContentSource[] = [
     language: "en-US",
     defaultStatus: "verified",
 
+    firecrawl: {
+      mapUrl: "https://www.videogameschronicle.com",
+      allowedHosts: ["www.videogameschronicle.com", "videogameschronicle.com"],
+      search: "Grand Theft Auto VI",
+      limit: 15,
+      sitemap: "include",
+      includeSubdomains: false,
+    },
+
     extraction: {
       hosts: ["videogameschronicle.com"],
       includeSubdomains: true,
@@ -574,7 +519,7 @@ export const sources: ContentSource[] = [
     id: "stopgame",
     name: "StopGame.ru",
     sourceTier: "high",
-    feedUrl: "https://rss.stopgame.ru/rss_news.xml", // Feed RSS principal do StopGame
+    feedUrl: "https://rss.stopgame.ru/rss_news.xml",
     language: "ru",
     defaultStatus: "verified",
 
@@ -623,7 +568,7 @@ export const sources: ContentSource[] = [
     name: "Adrenaline",
     sourceTier: "high",
     feedUrl: "https://www.adrenaline.com.br/feed/",
-    language: "pt-BR", // Português do Brasil; sem custos de tradução
+    language: "pt-BR",
     defaultStatus: "verified",
 
     extraction: {
