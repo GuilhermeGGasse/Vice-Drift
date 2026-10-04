@@ -3,25 +3,41 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import {
   insertMediaAsset,
-  findMediaAssetsByUserIdQuery,
-  findVideoChunksByTagsQuery,
+  findMediaAssetsByProjectQuery,
+  findVideoChunksByProjectAndTagsQuery,
+  insertSavedMontageQuery,
+  findSavedMontagesByProjectQuery,
+  verifyUserProjectOwnership,
 } from "./media.repository.js";
 import { runOrchestrator } from "../../orchestrate/orchestrator/orchestrator.service.js";
 import type {
   MediaAsset,
   OrchestrateMediaInput,
   MediaTimelineItem,
+  SavedMontage,
+  CreateSavedMontageInput,
 } from "./media.types.js";
+
+export async function assertProjectOwnership(userId: string, projectId: string): Promise<void> {
+  const isOwner = await verifyUserProjectOwnership(userId, projectId);
+  if (!isOwner) {
+    throw new Error("Project not found or unauthorized access.");
+  }
+}
 
 export async function createMediaAsset(
   userId: string,
+  projectId: string,
   fileName: string,
   storagePath: string,
   fileType: string,
   durationSeconds: number
 ): Promise<MediaAsset> {
+  await assertProjectOwnership(userId, projectId);
+
   const row = await insertMediaAsset(
     userId,
+    projectId,
     fileName,
     storagePath,
     fileType,
@@ -31,6 +47,7 @@ export async function createMediaAsset(
   return {
     id: String(row.id),
     userId: String(row.user_id),
+    projectId: String(row.project_id),
     fileName: row.file_name,
     storagePath: row.storage_path,
     fileType: row.file_type,
@@ -41,8 +58,11 @@ export async function createMediaAsset(
 
 export async function uploadAndCreateMediaAsset(
   userId: string,
+  projectId: string,
   file: { filename: string; mimetype: string; file: NodeJS.ReadableStream }
 ): Promise<MediaAsset> {
+  await assertProjectOwnership(userId, projectId);
+
   const uploadDir = path.resolve(process.cwd(), "uploads");
 
   if (!fs.existsSync(uploadDir)) {
@@ -56,10 +76,11 @@ export async function uploadAndCreateMediaAsset(
 
   await pipeline(file.file, fs.createWriteStream(storagePath));
 
-  const durationSeconds = 0; // Pode ser ajustado posteriormente caso queira extrair a duração real
+  const durationSeconds = 0; 
 
   const row = await insertMediaAsset(
     userId,
+    projectId,
     file.filename,
     `/uploads/${storedFileName}`,
     file.mimetype,
@@ -69,6 +90,7 @@ export async function uploadAndCreateMediaAsset(
   return {
     id: String(row.id),
     userId: String(row.user_id),
+    projectId: String(row.project_id),
     fileName: row.file_name,
     storagePath: row.storage_path,
     fileType: row.file_type,
@@ -77,14 +99,17 @@ export async function uploadAndCreateMediaAsset(
   };
 }
 
-export async function findMediaAssetsByUserId(
-  userId: string
+export async function findMediaAssetsByProject(
+  userId: string,
+  projectId: string
 ): Promise<MediaAsset[]> {
-  const rows = await findMediaAssetsByUserIdQuery(userId);
+  await assertProjectOwnership(userId, projectId);
+  const rows = await findMediaAssetsByProjectQuery(userId, projectId);
 
   return rows.map((row) => ({
     id: String(row.id),
     userId: String(row.user_id),
+    projectId: String(row.project_id),
     fileName: row.file_name,
     storagePath: row.storage_path,
     fileType: row.file_type,
@@ -96,6 +121,8 @@ export async function findMediaAssetsByUserId(
 export async function orchestrateMediaAssembly(
   input: OrchestrateMediaInput
 ): Promise<{ timeline: MediaTimelineItem[]; orchestrationSummary: string }> {
+  await assertProjectOwnership(input.userId, input.projectId);
+
   const prompt = input.prompt.trim();
 
   if (!prompt) {
@@ -116,7 +143,7 @@ export async function orchestrateMediaAssembly(
     .map((tag) => tag.trim())
     .filter(Boolean);
 
-  const rows = await findVideoChunksByTagsQuery(input.userId, extractedTags);
+  const rows = await findVideoChunksByProjectAndTagsQuery(input.userId, input.projectId, extractedTags);
 
   const timeline: MediaTimelineItem[] = rows.map((row) => ({
     chunkId: String(row.id),
@@ -131,4 +158,55 @@ export async function orchestrateMediaAssembly(
     timeline,
     orchestrationSummary: `Orchestration completed successfully for prompt: "${prompt}". Selected ${timeline.length} video chunks based on tags: [${extractedTags.join(", ")}].`,
   };
+}
+
+export async function saveMontage(
+  input: CreateSavedMontageInput
+): Promise<SavedMontage> {
+  await assertProjectOwnership(input.userId, input.projectId);
+
+  const title = input.title.trim();
+  if (!title) {
+    throw new Error("Montage title is required.");
+  }
+
+  if (!input.timelineItems || input.timelineItems.length === 0) {
+    throw new Error("Cannot save an empty montage timeline.");
+  }
+
+  const row = await insertSavedMontageQuery(
+    input.userId,
+    input.projectId,
+    title,
+    input.timelineItems,
+    input.orchestrationSummary
+  );
+
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    projectId: String(row.project_id),
+    title: row.title,
+    timelineItems: row.timeline_items,
+    orchestrationSummary: row.orchestration_summary,
+    createdAt: row.created_at,
+  };
+}
+
+export async function findSavedMontagesByProject(
+  userId: string,
+  projectId: string
+): Promise<SavedMontage[]> {
+  await assertProjectOwnership(userId, projectId);
+  const rows = await findSavedMontagesByProjectQuery(userId, projectId);
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    userId: String(row.user_id),
+    projectId: String(row.project_id),
+    title: row.title,
+    timelineItems: row.timeline_items,
+    orchestrationSummary: row.orchestration_summary,
+    createdAt: row.created_at,
+  }));
 }

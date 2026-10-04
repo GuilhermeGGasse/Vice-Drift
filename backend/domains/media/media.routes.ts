@@ -5,27 +5,31 @@ import { requireAuth } from "../../services/auth/auth.guard.js";
 import {
   createMediaAsset,
   uploadAndCreateMediaAsset,
-  findMediaAssetsByUserId,
+  findMediaAssetsByProject,
   orchestrateMediaAssembly,
+  saveMontage,
+  findSavedMontagesByProject,
 } from "./media.service.js";
-
-import type {
-  CreateMediaAssetInput,
-  OrchestrateMediaInput,
-} from "./media.types.js";
 
 export async function mediaRoutes(
   fastify: FastifyInstance
 ): Promise<void> {
-  // Rota para criação manual de metadados de ativo de mídia
+  // Rota para criação manual de metadados de ativo de mídia vinculado a um projeto
   fastify.post<{
-    Body: Omit<CreateMediaAssetInput, "userId">;
+    Params: { projectId: string };
+    Body: {
+      fileName: string;
+      storagePath: string;
+      fileType?: string;
+      durationSeconds: number;
+    };
   }>(
-    "/media/assets",
+    "/projects/:projectId/media/assets",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
+      const { projectId } = request.params;
       const {
         fileName,
         storagePath,
@@ -41,14 +45,14 @@ export async function mediaRoutes(
         typeof durationSeconds !== "number"
       ) {
         return reply.status(400).send({
-          error:
-            "fileName, storagePath, and durationSeconds are required.",
+          error: "fileName, storagePath, and durationSeconds are required.",
         });
       }
 
       try {
         const newAsset = await createMediaAsset(
           request.user.userId,
+          projectId,
           fileName.trim(),
           storagePath.trim(),
           fileType?.trim() || "video/mp4",
@@ -56,27 +60,28 @@ export async function mediaRoutes(
         );
 
         return reply.status(201).send({
-          message:
-            "Media asset created successfully",
+          message: "Media asset created successfully",
           asset: newAsset,
         });
-      } catch (error) {
+      } catch (error: any) {
         request.log.error(error);
-
-        return reply.status(500).send({
-          error: "Failed to create media asset.",
+        return reply.status(400).send({
+          error: error.message || "Failed to create media asset.",
         });
       }
     }
   );
 
-  // Nova rota para upload físico de arquivos e cadastro do ativo
-  fastify.post(
-    "/media/upload",
+  // Rota para upload físico de arquivos vinculado a um projeto
+  fastify.post<{
+    Params: { projectId: string };
+  }>(
+    "/projects/:projectId/media/upload",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
+      const { projectId } = request.params;
       const data = await request.file();
 
       if (!data) {
@@ -88,6 +93,7 @@ export async function mediaRoutes(
       try {
         const newAsset = await uploadAndCreateMediaAsset(
           request.user.userId,
+          projectId,
           {
             filename: data.filename,
             mimetype: data.mimetype,
@@ -99,60 +105,64 @@ export async function mediaRoutes(
           message: "File uploaded and media asset created successfully",
           asset: newAsset,
         });
-      } catch (error) {
+      } catch (error: any) {
         request.log.error(error);
-
-        return reply.status(500).send({
-          error: "Failed to upload and store media file.",
+        return reply.status(400).send({
+          error: error.message || "Failed to upload and store media file.",
         });
       }
     }
   );
 
-  // Rota para listagem dos ativos do usuário
-  fastify.get(
-    "/media/assets",
+  // Rota para listagem dos ativos de mídia de um projeto
+  fastify.get<{
+    Params: { projectId: string };
+  }>(
+    "/projects/:projectId/media/assets",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
+      const { projectId } = request.params;
+
       try {
-        const assets = await findMediaAssetsByUserId(
-          request.user.userId
+        const assets = await findMediaAssetsByProject(
+          request.user.userId,
+          projectId
         );
 
         return reply.status(200).send({
           assets,
         });
-      } catch (error) {
+      } catch (error: any) {
         request.log.error(error);
-
-        return reply.status(500).send({
-          error:
-            "Failed to retrieve media assets.",
+        return reply.status(400).send({
+          error: error.message || "Failed to retrieve media assets.",
         });
       }
     }
   );
 
-  // Rota para orquestração em linguagem natural
+  // Rota para orquestração em linguagem natural dentro do escopo do projeto
   fastify.post<{
-    Body: Omit<OrchestrateMediaInput, "userId">;
+    Params: { projectId: string };
+    Body: {
+      prompt: string;
+      targetDurationSeconds?: number;
+    };
   }>(
-    "/media/orchestrate",
+    "/projects/:projectId/media/orchestrate",
     {
       preHandler: requireAuth,
     },
     async (request, reply) => {
+      const { projectId } = request.params;
       const {
         prompt,
         targetDurationSeconds,
       } = request.body ?? {};
 
-      if (
-        typeof prompt !== "string" ||
-        !prompt.trim()
-      ) {
+      if (typeof prompt !== "string" || !prompt.trim()) {
         return reply.status(400).send({
           error: "Prompt is required.",
         });
@@ -161,20 +171,99 @@ export async function mediaRoutes(
       try {
         const result = await orchestrateMediaAssembly({
           userId: request.user.userId,
+          projectId,
           prompt: prompt.trim(),
           targetDurationSeconds,
         });
 
         return reply.status(200).send({
-          message:
-            "Media orchestration completed successfully",
+          message: "Media orchestration completed successfully",
           ...result,
         });
-      } catch (error) {
+      } catch (error: any) {
         request.log.error(error);
+        return reply.status(400).send({
+          error: error.message || "Failed to orchestrate media assembly.",
+        });
+      }
+    }
+  );
 
-        return reply.status(500).send({
-          error: "Failed to orchestrate media assembly.",
+  // Rota para salvar uma montagem gerada em um projeto
+  fastify.post<{
+    Params: { projectId: string };
+    Body: {
+      title: string;
+      timelineItems: any[];
+      orchestrationSummary?: string;
+    };
+  }>(
+    "/projects/:projectId/media/montages",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { projectId } = request.params;
+      const { title, timelineItems, orchestrationSummary } = request.body ?? {};
+
+      if (typeof title !== "string" || !title.trim()) {
+        return reply.status(400).send({
+          error: "Montage title is required.",
+        });
+      }
+
+      if (!Array.isArray(timelineItems) || timelineItems.length === 0) {
+        return reply.status(400).send({
+          error: "timelineItems array is required and cannot be empty.",
+        });
+      }
+
+      try {
+        const savedMontage = await saveMontage({
+          userId: request.user.userId,
+          projectId,
+          title: title.trim(),
+          timelineItems,
+          orchestrationSummary,
+        });
+
+        return reply.status(201).send({
+          message: "Montage saved successfully",
+          montage: savedMontage,
+        });
+      } catch (error: any) {
+        request.log.error(error);
+        return reply.status(400).send({
+          error: error.message || "Failed to save montage.",
+        });
+      }
+    }
+  );
+
+  // Rota para listar as montagens salvas de um projeto
+  fastify.get<{
+    Params: { projectId: string };
+  }>(
+    "/projects/:projectId/media/montages",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { projectId } = request.params;
+
+      try {
+        const montages = await findSavedMontagesByProject(
+          request.user.userId,
+          projectId
+        );
+
+        return reply.status(200).send({
+          montages,
+        });
+      } catch (error: any) {
+        request.log.error(error);
+        return reply.status(400).send({
+          error: error.message || "Failed to retrieve saved montages.",
         });
       }
     }
