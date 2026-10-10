@@ -1,11 +1,13 @@
 import { runOrchestrator } from "../orchestrate/orchestrator/orchestrator.service.js";
 
 const queries = [
-  "How do NPCs react when the player carries weapons in public?",
-  "What is known about stealing cars in GTA 6?",
-  "Does GTA 6 have an honor system like Red Dead Redemption 2?",
-  "Can players buy houses in GTA 6?",
-  "How does PostgreSQL replication work?",
+  //"How do NPCs react when the player carries weapons in public?",
+  //"What is known about stealing cars in GTA 6?",
+  //"Does GTA 6 have an honor system like Red Dead Redemption 2?",
+  "Will GTA 6's Criminal Profile system work exactly like Red Dead Redemption 2's Honor System?",
+  "What does the 'shattered' state of GTA 6's Criminal Profile mean for players?",
+  //"Can players buy houses in GTA 6?",
+  //"How does PostgreSQL replication work?",
 ];
 
 async function main(): Promise<void> {
@@ -17,12 +19,6 @@ async function main(): Promise<void> {
 
     try {
       const result = await runOrchestrator({
-        /*type: `
-Answer the user's factual question about GTA 6 using the available knowledge base.
-
-Only state claims supported by the retrieved evidence.
-If the evidence is insufficient, say so clearly.
-`.trim(),*/
         type: "factual_qa",
         input: query,
         useRag: true,
@@ -46,7 +42,21 @@ If the evidence is insufficient, say so clearly.
 
       result.contextUsed.forEach((context, index) => {
         console.log(`\n#${index + 1}`);
+
         console.log(`ID: ${context.id}`);
+
+        console.log(
+          `SOURCE TYPE: ${context.sourceType}`
+        );
+
+        console.log(
+          `KNOWLEDGE TYPE: ${
+            typeof context.metadata.knowledgeType === "string"
+              ? context.metadata.knowledgeType
+              : "unknown"
+          }`
+        );
+
         console.log(
           `RELEVANCE: ${context.relevance.toFixed(4)}`
         );

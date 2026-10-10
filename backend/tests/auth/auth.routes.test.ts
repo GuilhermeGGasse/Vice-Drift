@@ -15,6 +15,11 @@ import {
   findUserByEmail,
 } from "../../services/auth/user.repository.js";
 
+import {
+  findAllProjects,
+  deleteProject,
+} from "../../domains/projects/project.repository.js";
+
 const server = buildServer();
 
 const createdUserIds: string[] = [];
@@ -25,10 +30,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const userId of createdUserIds) {
+    const projects = await findAllProjects(userId);
+
+    for (const project of projects) {
+      await deleteProject(project.id, userId);
+    }
+
     await deleteUser(userId);
   }
-
-  await server.close();
 });
 
 describe("auth.routes", () => {
@@ -66,10 +75,14 @@ describe("auth.routes", () => {
 
     expect(persisted).not.toBeNull();
 
+    // Verifica se um projeto é criado quando o usuário é cadastrado.
     if (persisted) {
-      createdUserIds.push(
-        persisted.id
-      );
+      createdUserIds.push(persisted.id);
+
+      const projects = await findAllProjects(persisted.id);
+
+      expect(projects).toHaveLength(1);
+      expect(projects[0].name).toBe("Meu primeiro projeto");
     }
   });
 

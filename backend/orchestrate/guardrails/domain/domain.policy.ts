@@ -49,14 +49,40 @@ for short follow-up instructions.
 `.trim(),
 
   chat: `
-The chat is flexible, but it does not automatically establish
-a GTA 6 subject.
+The chat supports GTA 6 content creators with game-related
+questions and practical assistance with content creation.
 
-Use the user's message and available conversation context to determine
-whether the goal relates to GTA 6 or GTA 6 content creation.
+Classify as in_domain:
 
-Do not assume that an ambiguous request is about GTA 6 merely because
-it was sent to ViceDrift.
+- Questions about GTA 6 or creating content about the game.
+
+- Creator-facing questions about storytelling, narrative
+structure, editing, research methods, audience engagement,
+content planning, hooks, pacing, titles, thumbnails, content
+formats, and production workflows.
+
+- Questions about general creative techniques when they
+relate to creating, improving, or planning content, even
+when GTA 6 is not explicitly mentioned.
+
+- Short follow-up requests that refine or develop an
+established creative task or topic.
+
+The user does not need to explicitly state that a creative
+technique will be used for GTA 6 when the request clearly
+concerns content creation.
+
+Do not accept unrelated general questions merely because
+they could theoretically be useful to a content creator.
+Programming questions, recipes, politics, unrelated
+mathematics, and other clearly external subjects remain
+out_of_domain.
+
+Use the user's message and available conversation context
+to determine the request's actual purpose.
+
+If the request's purpose or domain cannot be determined,
+classify it as ambiguous.
 `.trim(),
 };
 

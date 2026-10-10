@@ -16,7 +16,10 @@ import {
 
 const TEST_USER_ID = "1";
 
-async function main() {
+const IDEA_PROMPT =
+  "Create a GTA 6 content idea about how the police respond to vehicle theft. Use the available evidence to establish the subject and develop an engaging approach for content creators.";
+
+async function main(): Promise<void> {
   // 1. Cria projeto temporário
   const project = await createProject({
     userId: TEST_USER_ID,
@@ -60,54 +63,101 @@ async function main() {
     console.log("\nIdeia manual atualizada:");
     console.log(updatedIdea);
 
-    // 5. Testa geração com IA + RAG
-    const generatedIdea =
-      await generateIdeaService({
-        userId: TEST_USER_ID,
-        projectId: project.id,
-        prompt:
-          "Generate a content idea about different ways a player could steal a car in GTA 6.",
-        type: "action",
-      });
+    // 5. Testa geração com IA + RAG — SHORT
+    const generatedShortIdea = await generateIdeaService({
+      userId: TEST_USER_ID,
+      projectId: project.id,
+      prompt: IDEA_PROMPT,
+      type: "informative",
+      format: "short",
+    });
 
-    console.log("\nIdeia gerada pela IA:");
-    console.log(generatedIdea);
+    console.log("\n" + "=".repeat(100));
+    console.log("GERAÇÃO COM IA + RAG — SHORT");
+    console.log("=".repeat(100));
+    console.log(generatedShortIdea);
 
-    // 6. Lista todas as ideias do projeto
-    const projectIdeas =
-      await getIdeasByProjectId(
-        project.id,
-        TEST_USER_ID
-      );
+    // 6. Testa geração com IA + RAG — LONG
+    const generatedLongIdea = await generateIdeaService({
+      userId: TEST_USER_ID,
+      projectId: project.id,
+      prompt: IDEA_PROMPT,
+      type: "informative",
+      format: "long",
+    });
 
-    console.log("\nIdeias do projeto:");
+    console.log("\n" + "=".repeat(100));
+    console.log("GERAÇÃO COM IA + RAG — LONG");
+    console.log("=".repeat(100));
+    console.log(generatedLongIdea);
+
+    // 7. Testa geração com IA + RAG — SEM FORMATO
+    const generatedNoFormatIdea = await generateIdeaService({
+      userId: TEST_USER_ID,
+      projectId: project.id,
+      prompt: IDEA_PROMPT,
+      type: "informative",
+    });
+
+    console.log("\n" + "=".repeat(100));
+    console.log("GERAÇÃO COM IA + RAG — SEM FORMATO");
+    console.log("=".repeat(100));
+    console.log(generatedNoFormatIdea);
+
+    // 8. Lista todas as ideias do projeto
+    const projectIdeas = await getIdeasByProjectId(
+      project.id,
+      TEST_USER_ID
+    );
+
+    console.log("\n" + "=".repeat(100));
+    console.log("IDEIAS DO PROJETO");
+    console.log("=".repeat(100));
     console.log(projectIdeas);
 
-    // 7. Remove explicitamente as ideias
+    // 9. Remove explicitamente as ideias
     await deleteIdeaService(
       manualIdea.id,
       TEST_USER_ID
     );
 
     await deleteIdeaService(
-      generatedIdea.id,
+      generatedShortIdea.id,
+      TEST_USER_ID
+    );
+
+    await deleteIdeaService(
+      generatedLongIdea.id,
+      TEST_USER_ID
+    );
+
+    await deleteIdeaService(
+      generatedNoFormatIdea.id,
       TEST_USER_ID
     );
 
     console.log("\nIdeias de teste deletadas.");
 
-    // 8. Confirma exclusão
-    const deletedManualIdea =
-      await getIdeaById(
-        manualIdea.id,
-        TEST_USER_ID
-      );
+    // 10. Confirma exclusão
+    const deletedManualIdea = await getIdeaById(
+      manualIdea.id,
+      TEST_USER_ID
+    );
 
-    const deletedGeneratedIdea =
-      await getIdeaById(
-        generatedIdea.id,
-        TEST_USER_ID
-      );
+    const deletedShortIdea = await getIdeaById(
+      generatedShortIdea.id,
+      TEST_USER_ID
+    );
+
+    const deletedLongIdea = await getIdeaById(
+      generatedLongIdea.id,
+      TEST_USER_ID
+    );
+
+    const deletedNoFormatIdea = await getIdeaById(
+      generatedNoFormatIdea.id,
+      TEST_USER_ID
+    );
 
     console.log(
       "\nBusca da ideia manual após exclusão:",
@@ -115,8 +165,18 @@ async function main() {
     );
 
     console.log(
-      "Busca da ideia gerada após exclusão:",
-      deletedGeneratedIdea
+      "Busca da ideia SHORT após exclusão:",
+      deletedShortIdea
+    );
+
+    console.log(
+      "Busca da ideia LONG após exclusão:",
+      deletedLongIdea
+    );
+
+    console.log(
+      "Busca da ideia SEM FORMATO após exclusão:",
+      deletedNoFormatIdea
     );
   } finally {
     // Remove o projeto mesmo se alguma etapa do teste falhar.

@@ -14,6 +14,10 @@ export type IdeaType =
   | "comparison"
   | "other";
 
+export type IdeaFormat =
+  | "short"
+  | "long";
+
 export interface Idea {
   id: string;
   projectId: string;
@@ -50,4 +54,5 @@ export interface GenerateIdeaInput {
   researchId?: string | null;
   prompt: string;
   type?: IdeaType;
+  format?: IdeaFormat;
 }

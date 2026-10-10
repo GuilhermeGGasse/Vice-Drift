@@ -1,0 +1,493 @@
+TÉCNICA: EXPECTATIVA VS. REALIDADE
+
+Categoria: Humor
+Objetivo: Criar contraste entre aquilo que o público espera e aquilo que realmente acontece.
+
+PRINCÍPIO:
+Apresentar uma expectativa inicialmente positiva, impressionante ou idealizada e contrastá-la com uma realidade inesperada, frustrante, absurda ou engraçada.
+
+ESTRUTURA:
+1. Apresentar a expectativa.
+2. Criar antecipação.
+3. Revelar a realidade.	
+4. Explorar o contraste como payoff.
+
+APLICAÇÕES:
+- Veículos
+- Missões
+- Polícia
+- Interações com NPCs
+- Situações de gameplay
+
+EXEMPLO ABSTRATO:
+Expectativa: comprar o veículo mais rápido do jogo e dominar as ruas.
+Realidade: descobrir que uma situação aparentemente simples transforma o veículo em um problema.
+
+DIFICULDADE: 1
+
+---
+
+
+TÉCNICA: ESCALADA ABSURDA
+
+CATEGORIA: Humor / Entretenimento
+Objetivo: Transformar uma situação inicialmente comum em algo progressivamente mais extremo.
+
+PRINCÍPIO:
+Começar com uma premissa simples e aumentar gradualmente suas consequências, dificuldade ou absurdo.
+
+ESTRUTURA:
+1. Situação inicial.
+2. Primeiro aumento de dificuldade.
+3. Novo problema.
+4. Escalada.
+5. Payoff final.
+
+APLICAÇÕES:
+- Veículos
+- Gráficos
+
+TÉCNICA: DESAFIO
+
+CATEGORIA: Entretenimento / Competição
+
+OBJETIVO:
+Criar uma situação com uma condição clara de vitória, fazendo o público acompanhar o resultado.
+
+PRINCÍPIO:
+Estabelecer uma disputa entre dois ou mais elementos, definir regras e permitir que o resultado da experiência determine o vencedor.
+
+ESTRUTURA:
+1. Apresentar os participantes.
+2. Definir o desafio e as regras.
+3. Executar a disputa.
+4. Mostrar o resultado.
+5. Concluir com o vencedor.
+
+APLICAÇÕES:
+- Veículos
+- Corridas
+- Polícia
+- Missões
+- Equipamentos
+- Habilidades do jogador
+- Multiplayer
+
+EXEMPLO ABSTRATO:
+Carro mais rápido do jogo vs. moto mais rápida em linha reta: quem ganha?
+
+TÉCNICA: JORNADA
+
+CATEGORIA: Entretenimento / Narrativa
+
+OBJETIVO:
+Criar uma narrativa de progresso na qual o público acompanha a evolução do personagem, jogador, coleção, habilidade ou situação desde um ponto inicial até um objetivo final.
+
+PRINCÍPIO:
+Estabelecer um ponto de partida e um objetivo claro, mostrando progressivamente as etapas, dificuldades, conquistas e transformações ao longo do caminho.
+
+ESTRUTURA:
+1. Apresentar o ponto de partida.
+2. Estabelecer o objetivo final.
+3. Mostrar progresso e obstáculos.
+4. Introduzir conquistas ou mudanças.
+5. Alcançar ou tentar alcançar o objetivo.
+6. Apresentar o resultado final.
+
+APLICAÇÕES:
+- Progressão de carreira
+- Veículos
+- Corridas
+- Dinheiro
+- Propriedades
+- Habilidades
+- Coleções
+- Missões
+- Multiplayer
+
+EXEMPLO ABSTRATO:
+"Do meu primeiro carro até me tornar campeão profissional de corridas."
+
+FORMATO:
+- Série de vídeos
+- Vídeo longo
+
+TÉCNICA: POSSIBILIDADES
+
+CATEGORIA: Exploração / Entretenimento
+
+OBJETIVO:
+Explorar maneiras incomuns, alternativas ou inesperadas de realizar uma atividade dentro do jogo.
+
+PRINCÍPIO:
+Partir de uma atividade conhecida e estabelecer uma restrição, abordagem ou condição diferente para descobrir se ela pode ser realizada dessa maneira.
+
+ESTRUTURA:
+1. Apresentar a atividade convencional.
+2. Estabelecer a abordagem alternativa.
+3. Tentar executá-la.
+4. Lidar com as dificuldades e consequências.
+5. Mostrar o resultado.
+
+APLICAÇÕES:
+- Missões
+- Combate
+- Polícia
+- Veículos
+- Exploração
+- Interações com NPCs
+- Mecânicas do jogo
+
+EXEMPLO ABSTRATO:
+“Vamos completar esta missão sem dar um único tiro.”
+
+TÉCNICA: APRIMORAMENTOS
+
+CATEGORIA: Progressão / Entretenimento
+
+OBJETIVO:
+Mostrar a evolução ou transformação de um elemento através de melhorias, personalizações ou investimentos.
+
+PRINCÍPIO:
+Partir de um elemento em seu estado inicial e aplicar melhorias progressivamente, mostrando a transformação e o resultado final.
+
+ESTRUTURA:
+1. Apresentar o estado inicial.
+2. Aplicar melhorias.
+3. Mostrar a evolução.
+4. Revelar o resultado final.
+
+APLICAÇÕES:
+- Veículos
+- Armas
+- Personagens
+- Propriedades
+- Equipamentos
+- Personalização
+
+EXEMPLO ABSTRATO:
+“Tunando o carro X ao máximo.”
+
+FORMATO:
+- Shorts
+- Vídeo curto
+- Compilação
+
+TÉCNICA: INTERESSES
+
+CATEGORIA: Curiosidade / Opinião / Análise
+
+OBJETIVO:
+Explorar temas, elementos ou características que despertam curiosidade ou interesse no público.
+
+PRINCÍPIO:
+Selecionar e apresentar elementos relevantes de determinado tema, podendo utilizar opinião pessoal, critérios objetivos ou análise comparativa para produzir uma conclusão interessante.
+
+ESTRUTURA:
+1. Apresentar o tema.
+2. Definir o critério ou perspectiva.
+3. Apresentar os elementos selecionados.
+4. Explicar ou justificar cada escolha.
+5. Apresentar uma conclusão ou ranking.
+
+APLICAÇÕES:
+- Veículos
+- Armas
+- Missões
+- Personagens
+- Locais
+- Mecânicas
+- Curiosidades
+
+EXEMPLO ABSTRATO:
+“Veja os 10 melhores carros do jogo atualmente.”
+
+VARIAÇÕES:
+- Ranking baseado em opinião.
+- Ranking baseado em critérios técnicos.
+- Ranking baseado em uma situação específica.
+
+TÉCNICA: HISTÓRIA
+
+CATEGORIA: Narrativa / Análise
+
+OBJETIVO:
+Explorar a história, trajetória, personalidade ou significado de um elemento do jogo de maneira narrativa.
+
+PRINCÍPIO:
+Partir de informações conhecidas e organizá-las de forma a revelar uma história, interpretação ou aspecto menos evidente.
+
+ESTRUTURA:
+1. Apresentar o personagem, evento ou elemento.
+2. Estabelecer o que o público normalmente conhece.
+3. Introduzir informações ou acontecimentos relevantes.
+4. Desenvolver a interpretação ou narrativa.
+5. Apresentar a conclusão ou revelação.
+
+APLICAÇÕES:
+- Personagens
+- Missões
+- Eventos
+- Locais
+- Organizações
+- Relações entre personagens
+- História do mundo
+- Trajetórias de personagens
+
+EXEMPLO ABSTRATO:
+“Este personagem é muito mais profundo do que parece.”
+
+VARIAÇÕES:
+- História de um personagem.
+- Evolução de um personagem.
+- História de um evento.
+- Detalhes narrativos pouco percebidos.
+- Análise de relações entre personagens.
+
+TÉCNICA: SEGREDOS
+
+CATEGORIA: Descoberta / Curiosidade
+
+OBJETIVO:
+Revelar ao público objetos escondidos, locais secretos, eventos ocultos, detalhes pouco conhecidos ou outras descobertas presentes no jogo.
+
+PRINCÍPIO:
+Apresentar algo que pode ser descoberto pelo jogador, mas que não é imediatamente evidente, despertando curiosidade e incentivando a exploração.
+
+ESTRUTURA:
+1. Apresentar o segredo.
+2. Mostrar onde ou como encontrá-lo.
+3. Revelar o elemento escondido.
+4. Explicar brevemente sua importância ou particularidade.
+
+APLICAÇÕES:
+- Objetos escondidos
+- Locais secretos
+- Eventos ocultos
+- Easter eggs
+- Colecionáveis
+- Interações pouco conhecidas
+- Detalhes escondidos no mapa
+
+EXEMPLO ABSTRATO:
+“Veja onde estão as 5 Action Figures escondidas pelo mapa.”
+
+FORMATO:
+- Shorts
+- Vídeos curtos
+- Guias
+
+TÉCNICA: EXPLORAÇÃO
+
+CATEGORIA: Descoberta / Experiência
+
+OBJETIVO:
+Explorar ambientes, fenômenos, limites ou possibilidades do jogo para descobrir o que existe ou o que acontece.
+
+PRINCÍPIO:
+Partir de uma pergunta, hipótese ou objetivo de exploração e realizar a experiência diretamente no jogo, mostrando o percurso, as descobertas e o resultado.
+
+ESTRUTURA:
+1. Apresentar o objetivo ou pergunta.
+2. Preparar-se para a exploração.
+3. Realizar a exploração.
+4. Registrar descobertas ou dificuldades.
+5. Apresentar o resultado.
+
+APLICAÇÕES:
+- Mapa
+- Oceano
+- Céu
+- Clima
+- Fauna
+- Locais remotos
+- Limites do mapa
+- Ambientes pouco explorados
+- Fenômenos do jogo
+
+EXEMPLOS ABSTRATOS:
+“Vamos voar até o topo do furacão.”
+“Será que conseguimos chegar ao fundo do oceano?”
+“Vamos procurar espécies raras de animais.”
+
+TÉCNICA: PEQUENOS DETALHES
+
+CATEGORIA: Curiosidade / Observação / Análise
+
+OBJETIVO:
+Revelar pequenos detalhes, diferenças ou decisões de design que podem passar despercebidos durante o gameplay.
+
+PRINCÍPIO:
+Observar elementos do jogo em busca de diferenças sutis ou detalhes que ganham significado quando comparados ou contextualizados.
+
+ESTRUTURA:
+1. Apresentar o detalhe.
+2. Mostrar visualmente a diferença.
+3. Explicar o que foi observado.
+4. Apresentar o contexto ou possível motivo, quando houver evidência.
+5. Concluir destacando a particularidade.
+
+APLICAÇÕES:
+- Veículos
+- Personagens
+- Animações
+- Ambiente
+- Arquitetura
+- Mapas
+- NPCs
+- Objetos
+- Física
+- Design do mundo
+
+EXEMPLO ABSTRATO:
+“Os carros de polícia de Los Santos e San Fierro têm alturas diferentes.”
+
+CONTEXTO:
+“As regiões de San Fierro possuem muitas subidas e descidas íngremes, e os veículos policiais utilizam suspensões mais altas.”
+
+FORMATO:
+- Shorts
+- Curiosidades
+- Análises curtas
+
+TÉCNICA: DESVENDANDO MITOS
+
+CATEGORIA: Curiosidade / Investigação
+
+OBJETIVO:
+Testar afirmações, rumores ou crenças populares sobre o jogo e determinar se são verdadeiras ou falsas.
+
+PRINCÍPIO:
+Apresentar um mito ou afirmação atribuída ao jogo, reproduzir as condições necessárias para testá-lo e comparar o resultado observado com a afirmação original.
+
+ESTRUTURA:
+1. Apresentar o mito.
+2. Explicar as condições do teste.
+3. Realizar o teste.
+4. Observar o resultado.
+5. Classificar como verdadeiro, falso ou inconclusivo.
+6. Apresentar brevemente a conclusão.
+
+APLICAÇÕES:
+- Mecânicas
+- NPCs
+- Veículos
+- Missões
+- Locais
+- Horários
+- Eventos
+- Física
+- Interações
+- Easter eggs
+
+EXEMPLOS ABSTRATOS:
+“Se você ficar no cemitério em determinado horário, uma determinada pichação aparece — VERDADE.”
+
+“Se você derrubar um NPC fugitivo que está sendo perseguido por um policial, o policial vai apertar sua mão — MENTIRA.”
+
+FORMATO:
+- Shorts
+- Vídeos curtos
+- Compilações
+
+TÉCNICA: COMPARAÇÃO
+
+CATEGORIA: Análise / Curiosidade
+
+OBJETIVO:
+Analisar dois ou mais elementos lado a lado, destacando suas diferenças, semelhanças, vantagens e características.
+
+PRINCÍPIO:
+Selecionar elementos comparáveis e avaliá-los utilizando critérios definidos, permitindo que o público compreenda como eles se diferenciam.
+
+ESTRUTURA:
+1. Apresentar os elementos.
+2. Definir os critérios de comparação.
+3. Avaliar cada elemento.
+4. Destacar diferenças e semelhanças.
+5. Apresentar uma conclusão, quando apropriado.
+
+APLICAÇÕES:
+- Veículos
+- Armas
+- Personagens
+- Missões
+- Mapas
+- Mecânicas
+- Versões do jogo
+- Equipamentos
+
+EXEMPLO ABSTRATO:
+“SMG do GTA 6 vs. SMG do GTA 5 vs. SMG do GTA San Andreas: alcance, dano e velocidade de recarga.”
+
+VARIAÇÕES:
+- Comparação técnica.
+- Comparação visual.
+- Comparação de desempenho.
+- Comparação baseada em opinião.
+- Comparação entre versões do jogo.
+
+TÉCNICA: FEITOS ÉPICOS
+
+CATEGORIA: Habilidade / Entretenimento / Espetáculo
+
+OBJETIVO:
+Criar uma experiência visualmente impressionante através da execução de uma ação difícil, precisa ou improvável dentro do jogo.
+
+PRINCÍPIO:
+Estabelecer uma manobra ou feito de alta dificuldade e tentar executá-lo de maneira satisfatória, utilizando habilidade, preparação e tentativa.
+
+ESTRUTURA:
+1. Apresentar o feito.
+2. Mostrar a preparação.
+3. Realizar a tentativa.
+4. Mostrar as tentativas ou dificuldades, quando relevantes.
+5. Apresentar o resultado final.
+
+APLICAÇÕES:
+- Veículos
+- Saltos
+- Manobras
+- Combates
+- Perseguições
+- Exploração
+- Física do jogo
+
+EXEMPLO ABSTRATO:
+“Saltando pela rampa, passando com o carro pelo espaço de uma torre treliça e aterrissando de pé.”
+
+DIFICULDADE: 3
+
+TÉCNICA: TUTORIAIS
+
+CATEGORIA: Utilidade / Educação
+
+OBJETIVO:
+Ensinar o público a realizar uma ação, obter um recurso ou compreender um procedimento dentro do jogo.
+
+PRINCÍPIO:
+Identificar uma necessidade ou objetivo do jogador e apresentar os passos necessários para alcançá-lo.
+
+ESTRUTURA:
+1. Apresentar o objetivo.
+2. Explicar os requisitos, quando houver.
+3. Apresentar o procedimento passo a passo.
+4. Mostrar o resultado.
+5. Acrescentar observações úteis, quando necessário.
+
+APLICAÇÕES:
+- Dinheiro
+- Armas
+- Veículos
+- Missões
+- Propriedades
+- Progressão
+- Localizações
+- Mecânicas
+- Recursos
+
+EXEMPLOS ABSTRATOS:
+“Formas de ganhar dinheiro rapidamente.”
+“Como obter a arma X neste ponto do mapa.”
+
+DIFICULDADE: 1

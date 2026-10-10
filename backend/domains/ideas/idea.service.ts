@@ -14,7 +14,6 @@ import type {
 } from "./idea.types.js";
 
 import { runOrchestrator } from "../../orchestrate/orchestrator/orchestrator.service.js";
-
 import { getResearchById } from "../researchs/research.service.js";
 
 export async function createIdeaService(
@@ -95,6 +94,7 @@ export async function generateIdeaService(
     projectId: input.projectId,
     useRag: true,
     topK: 5,
+    format: input.format,
   });
 
   const parsedIdea = parseGeneratedIdea(

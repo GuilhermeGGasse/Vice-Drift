@@ -6,8 +6,21 @@ const TASK_INSTRUCTIONS: Record<
   OrchestrateTaskType,
   string
 > = {
-  factual_qa:
-    "Answer the user's factual question about GTA 6.",
+  factual_qa: `
+  Answer the user's factual question about GTA 6 using only the supplied evidence.
+
+  Base factual claims on evidence that directly supports the specific claim being made.
+
+  Do not infer gameplay mechanics, features, player capabilities, NPC behaviors, or systems from related but insufficient information.
+
+  If the evidence only reports that something is rumored, possible, expected, or reported by a source, preserve that level of certainty.
+
+  If different evidence items conflict, acknowledge the conflict and explain what the different sources report instead of presenting one side as definitively established.
+
+  If the evidence supports only part of the question, answer only the supported part and clearly state what the available knowledge base does not establish.
+
+  Do not fill gaps with general knowledge or assumptions.
+  `.trim(),
 
   research:
     "Research the user's question using the available GTA 6 knowledge base and provide a grounded, useful answer.",
@@ -51,6 +64,7 @@ const TASK_INSTRUCTIONS: Record<
   CONTENT:
   <script>
   `.trim(),
+
   chat: `
   Act as the ViceDrift AI assistant.
 

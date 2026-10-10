@@ -19,29 +19,54 @@ export async function insertArticleEmbeddings(
   url: string,
   inputs: InsertEmbeddingInput[]
 ): Promise<void> {
-  if (!inputs.length || inputs.some((input, index) =>
-    input.sourceType !== "global-rag" || input.metadata.url !== url ||
-    input.metadata.chunkIndex !== index || input.metadata.chunkCount !== inputs.length)) {
+  if (
+    !inputs.length ||
+    inputs.some(
+      (input, index) =>
+        input.sourceType !== "global-rag" ||
+        input.metadata.url !== url ||
+        input.metadata.chunkIndex !== index ||
+        input.metadata.chunkCount !== inputs.length
+    )
+  ) {
     throw new Error("Lote de embeddings de artigo inválido.");
   }
+
   const client = await pool.connect();
+
   try {
     await client.query("BEGIN");
+
     // Serializes writes for the same URL among callers of this function.
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [url]);
-    const existing = await client.query(
-      "SELECT 1 FROM embeddings WHERE source_type = 'global-rag' AND metadata->>'url' = $1 LIMIT 1", [url]
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext($1))",
+      [url]
     );
+
+    const existing = await client.query(
+      "SELECT 1 FROM embeddings WHERE source_type = 'global-rag' AND metadata->>'url' = $1 LIMIT 1",
+      [url]
+    );
+
     if ((existing.rowCount ?? 0) > 0) {
-      throw new Error(`Embeddings já existentes; não sobrescrever automaticamente: ${url}`);
+      throw new Error(
+        `Embeddings já existentes; não sobrescrever automaticamente: ${url}`
+      );
     }
+
     for (const input of inputs) {
       await client.query(
         `INSERT INTO embeddings (source_type, content, embedding, metadata)
          VALUES ($1, $2, $3::vector, $4::jsonb)`,
-        [input.sourceType, input.content, `[${input.embedding.join(",")}]`, JSON.stringify(input.metadata)]
+        [
+          input.sourceType,
+          input.content,
+          `[${input.embedding.join(",")}]`,
+          JSON.stringify(input.metadata),
+        ]
       );
     }
+
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -56,16 +81,28 @@ export async function getArticleEmbeddingState(
   url: string
 ): Promise<"absent" | "complete" | "legacy-or-partial"> {
   const result = await pool.query(
-    "SELECT metadata FROM embeddings WHERE source_type = 'global-rag' AND metadata->>'url' = $1", [url]
+    "SELECT metadata FROM embeddings WHERE source_type = 'global-rag' AND metadata->>'url' = $1",
+    [url]
   );
+
   if (!result.rows.length) return "absent";
+
   const count = result.rows.length;
   const indices = new Set<number>();
+
   for (const { metadata } of result.rows) {
-    if (metadata?.chunkCount !== count || !Number.isInteger(metadata?.chunkIndex) ||
-        metadata.chunkIndex < 0 || metadata.chunkIndex >= count) return "legacy-or-partial";
+    if (
+      metadata?.chunkCount !== count ||
+      !Number.isInteger(metadata?.chunkIndex) ||
+      metadata.chunkIndex < 0 ||
+      metadata.chunkIndex >= count
+    ) {
+      return "legacy-or-partial";
+    }
+
     indices.add(metadata.chunkIndex);
   }
+
   return indices.size === count ? "complete" : "legacy-or-partial";
 }
 
@@ -96,23 +133,25 @@ export interface SearchResult {
 
 export async function searchSimilarEmbeddings(
   embedding: number[],
-  limit = 5
+  limit = 5,
+  sourceType?: string
 ): Promise<SearchResult[]> {
   const embeddingStr = `[${embedding.join(",")}]`;
 
   const result = await pool.query(
     `
-    SELECT
-      id,
-      source_type,
-      content,
-      metadata,
-      embedding <=> $1::vector AS distance
-    FROM embeddings
-    ORDER BY embedding <=> $1::vector
-    LIMIT $2
+      SELECT
+        id,
+        source_type,
+        content,
+        metadata,
+        embedding <=> $1::vector AS distance
+      FROM embeddings
+      WHERE ($3::text IS NULL OR source_type = $3)
+      ORDER BY embedding <=> $1::vector
+      LIMIT $2
     `,
-    [embeddingStr, limit]
+    [embeddingStr, limit, sourceType ?? null]
   );
 
   return result.rows.map((row) => ({

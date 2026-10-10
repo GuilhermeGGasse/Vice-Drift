@@ -6,6 +6,8 @@ import { retrieveContext } from "../rag/rag.service.js";
 import { buildPrompt } from "../prompts/prompt.builder.js";
 import { generateText } from "../generation/generation.service.js";
 
+import type { RetrievedContext } from "../types/context.js";
+
 import type {
   RunOrchestratorInput,
   RunOrchestratorResult,
@@ -37,13 +39,13 @@ export async function runOrchestrator(
     contextualInput: input.contextualInput,
   });
 
- if (domainValidation.decision === "out_of_domain") {
-  throw new OutOfDomainError();
-}
+  if (domainValidation.decision === "out_of_domain") {
+    throw new OutOfDomainError();
+  }
 
-if (domainValidation.decision === "ambiguous") {
-  throw new AmbiguousDomainError();
-}
+  if (domainValidation.decision === "ambiguous") {
+    throw new AmbiguousDomainError();
+  }
 
   // 3. Recupera contexto, caso a tarefa use RAG.
   const retrievalQuery =
@@ -56,18 +58,47 @@ if (domainValidation.decision === "ambiguous") {
       ].join("\n")
       : inputValidation.normalizedUserInput;
 
-  const context = input.useRag
-    ? await retrieveContext({
-      query: retrievalQuery,
-      topK: input.topK ?? 5,
-    })
-    : [];
+  const topK = input.topK ?? 5;
+
+  let context: RetrievedContext[] = [];
+
+  if (input.useRag) {
+    if (
+      input.type === "idea_generation" ||
+      input.type === "chat"
+    ) {
+      const [factualContext, creativeContext] =
+        await Promise.all([
+          retrieveContext({
+            query: retrievalQuery,
+            topK,
+            sourceType: "global-rag",
+          }),
+          retrieveContext({
+            query: retrievalQuery,
+            topK,
+            sourceType: "creative-rag",
+          }),
+        ]);
+
+      context = [
+        ...factualContext,
+        ...creativeContext,
+      ];
+    } else {
+      context = await retrieveContext({
+        query: retrievalQuery,
+        topK,
+      });
+    }
+  }
 
   // 4. Monta o prompt.
   const prompt = buildPrompt({
     taskType: input.type,
     userInput: inputValidation.normalizedUserInput,
     contextualInput: input.contextualInput,
+    format: input.format,
     context,
   });
 

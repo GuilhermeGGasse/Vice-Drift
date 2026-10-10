@@ -15,7 +15,7 @@ import { authRoutes } from "../services/auth/auth.routes.js";
 
 import { activityRoutes } from "../domains/activity/activity.routes.js";
 import { chatRoutes } from "../domains/chat/chat.routes.js";
-import { mediaRoutes } from "../domains/media/media.routes.js";
+//import { mediaRoutes } from "../media/media.routes.js";
 
 export function buildServer() {
   const fastify = Fastify({
@@ -52,7 +52,7 @@ export function buildServer() {
   fastify.register(screenplayRoutes);
   fastify.register(activityRoutes);
   fastify.register(chatRoutes);
-  fastify.register(mediaRoutes); // Agora o multipart já está ativo quando mediaRoutes for lida
+  //fastify.register(mediaRoutes); // Agora o multipart já está ativo quando mediaRoutes for lida
 
   return fastify;
 }

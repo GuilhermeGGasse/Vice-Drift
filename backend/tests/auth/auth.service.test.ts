@@ -18,10 +18,21 @@ import {
   findUserByEmail,
 } from "../../services/auth/user.repository.js";
 
+import {
+  findAllProjects,
+  deleteProject,
+} from "../../domains/projects/project.repository.js";
+
 const createdUserIds: string[] = [];
 
 afterAll(async () => {
   for (const userId of createdUserIds) {
+    const projects = await findAllProjects(userId);
+
+    for (const project of projects) {
+      await deleteProject(project.id, userId);
+    }
+
     await deleteUser(userId);
   }
 });
@@ -55,6 +66,11 @@ describe("auth.service", () => {
     expect(persisted?.passwordHash).not.toBe(
       "password123"
     );
+    //teste para ver se um projeto é criado assim que um usuario é cadastrado.
+    const projects = await findAllProjects(user.id);
+
+    expect(projects).toHaveLength(1);
+    expect(projects[0].name).toBe("Meu primeiro projeto");
   });
 
   it("rejects registration with an empty email", async () => {

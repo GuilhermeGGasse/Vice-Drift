@@ -34,6 +34,7 @@
     "@fastify/jwt": "^10.2.2",
     "@fastify/multipart": "^10.1.2",
     "@mendable/firecrawl-js": "^4.41.0",
+    "adm-zip": "^0.6.1",
     "argon2": "^0.45.1",
     "cheerio": "^1.2.0",
     "dotenv": "^17.4.2",
@@ -41,9 +42,11 @@
     "openai": "^7.8.0",
     "pg": "^8.16.3",
     "rss-parser": "^3.13.0",
+    "sharp": "^0.35.5",
     "tiktoken": "^1.0.22"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.8",
     "@types/autocannon": "^7.12.7",
     "@types/node": "^26.4.0",
     "@types/pg": "^8.15.5",

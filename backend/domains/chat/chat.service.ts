@@ -20,11 +20,6 @@ import {
   getProjectById,
 } from "../projects/project.service.js";
 
-import {
-  findSemanticCache,
-  saveSemanticCache,
-} from "../../services/ingestion/semantic-cache.js";
-
 import type {
   ChatConversation,
   ChatHistoryMessage,
@@ -318,58 +313,23 @@ export async function chatService(
       project.id;
   }
 
-  // Se for uma nova conversa/mensagem sem histórico complexo, verificamos o cache semântico
-  let cachedAnswer: string | null = null;
-  if (!conversationId && !input.projectId) {
-    try {
-      const cached = await findSemanticCache(message);
-      if (cached) {
-        cachedAnswer = cached.response;
-        console.log(JSON.stringify({ event: "semantic_cache_hit", distance: cached.distance }));
-      }
-    } catch (cacheError) {
-      // O cache é otimização e não deve derrubar o chat caso ocorra falha pontual
-      console.error("Erro ao consultar cache semântico:", cacheError);
-    }
-  }
+  const contextualInput = buildContextualInput(
+    conversationSummary,
+    history
+  );
 
-  let answer: string;
-  let contextUsed: any[] = [];
-  let modelUsed: string | undefined;
+  const result = await runOrchestrator({
+    type: "chat",
+    input: message,
+    contextualInput,
+    projectId: conversationProjectId ?? undefined,
+    useRag: true,
+    topK: 5,
+  });
 
-  if (cachedAnswer) {
-    answer = cachedAnswer;
-  } else {
-    const contextualInput =
-      buildContextualInput(
-        conversationSummary,
-        history
-      );
-
-    const result = await runOrchestrator({
-      type: "chat",
-      input: message,
-      contextualInput,
-      projectId:
-        conversationProjectId ??
-        undefined,
-      useRag: true,
-      topK: 5,
-    });
-
-    answer = result.output;
-    contextUsed = result.contextUsed;
-    modelUsed = result.metadata?.model;
-
-    // Salva no cache se for uma consulta sem ID de conversa prévio
-    if (!conversationId && !input.projectId) {
-      try {
-        await saveSemanticCache(message, answer);
-      } catch (cacheError) {
-        console.error("Erro ao salvar cache semântico:", cacheError);
-      }
-    }
-  }
+  const answer = result.output;
+  const contextUsed = result.contextUsed;
+  const modelUsed = result.metadata?.model;
 
   if (!conversationId) {
     const conversation =

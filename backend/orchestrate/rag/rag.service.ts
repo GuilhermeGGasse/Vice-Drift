@@ -41,7 +41,8 @@ export async function retrieveContext(
 
   const results = await searchSimilarEmbeddings(
     queryEmbedding,
-    topK
+    topK,
+    input.sourceType
   );
 
   return results

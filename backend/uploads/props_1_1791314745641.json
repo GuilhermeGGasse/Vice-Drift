@@ -1,0 +1,20 @@
+{
+  "templateId": "carousel-news",
+  "theme": {
+    "accentColor": "#00f0ff"
+  },
+  "slides": [
+    {
+      "badge": "BREAKING NEWS",
+      "title": "Montagem - 06/10/2026",
+      "subtitle": "Gere uma sequência de 2 lâminas de carrossel em formato de notícias sobre o sistema de jogo do GTA 6, destacando gráficos realistas, o comportamento dinâmico dos NPCs e a inteligência artificial avançada",
+      "backgroundImage": "file://C:\\Vice-Drift\\backend\\uploads\\1791284746455-787464765-ultimateedition-02.jpg"
+    },
+    {
+      "badge": "BREAKING NEWS",
+      "title": "Montagem - 06/10/2026",
+      "subtitle": "Cada lâmina deve conter um título marcante, um subtítulo descritivo e uma imagem correspondente no diretório de ativos",
+      "backgroundImage": "file://C:\\Vice-Drift\\backend\\uploads\\1791283146525-278762620-jason_lucia_wanted.png"
+    }
+  ]
+}

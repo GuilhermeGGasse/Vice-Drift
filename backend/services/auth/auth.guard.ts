@@ -8,9 +8,17 @@ export async function requireAuth(
   reply: FastifyReply
 ): Promise<void> {
   try {
+    // 1. Verifica se o token veio via query string (?token=...)
+    const query = request.query as { token?: string };
+    if (query && query.token) {
+      // Injeta temporariamente no cabeçalho Authorization para que o jwtVerify aceite
+      request.headers.authorization = `Bearer ${query.token}`;
+    }
+
+    // 2. Executa a validação padrão do Fastify JWT
     await request.jwtVerify();
   } catch {
-    reply.status(401).send({
+    return reply.status(401).send({
       error: "Unauthorized.",
     });
   }
