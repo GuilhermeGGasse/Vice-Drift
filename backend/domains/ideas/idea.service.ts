@@ -95,6 +95,7 @@ export async function generateIdeaService(
     useRag: true,
     topK: 5,
     format: input.format,
+    userId: input.userId,
   });
 
   const parsedIdea = parseGeneratedIdea(

@@ -10,6 +10,7 @@ export type OrchestrateTaskType =
   (typeof ORCHESTRATE_TASK_TYPES)[number];
 
 export interface OrchestrateTask {
+  userId: string;
   type: OrchestrateTaskType;
   input: string;
   contextualInput?: string;

@@ -123,6 +123,147 @@ export async function insertEmbedding(
   );
 }
 
+export type CreativeTechniqueEmbeddingState =
+  | "absent"
+  | "complete"
+  | "partial";
+
+async function getCreativeTechniqueState(
+  client: {
+    query: (
+      sql: string,
+      values?: unknown[]
+    ) => Promise<{
+      rows: Array<{ metadata: Record<string, unknown> }>;
+    }>;
+  },
+  technique: string,
+  expectedChunkCount: number
+): Promise<CreativeTechniqueEmbeddingState> {
+  const result = await client.query(
+    `
+      SELECT metadata
+      FROM embeddings
+      WHERE source_type = $1
+        AND metadata->>'knowledgeType' = 'creative_technique'
+        AND metadata->>'technique' = $2
+    `,
+    ["creative-rag", technique]
+  );
+
+  if (result.rows.length === 0) {
+    return "absent";
+  }
+
+  const indices = new Set<number>();
+
+  for (const { metadata } of result.rows) {
+    const index = metadata.chunkIndex;
+
+    if (
+      metadata.chunkCount !== expectedChunkCount ||
+      !Number.isInteger(index) ||
+      Number(index) < 0 ||
+      Number(index) >= expectedChunkCount ||
+      indices.has(Number(index))
+    ) {
+      return "partial";
+    }
+
+    indices.add(Number(index));
+  }
+
+  return result.rows.length === expectedChunkCount &&
+    indices.size === expectedChunkCount
+    ? "complete"
+    : "partial";
+}
+
+export async function getCreativeTechniqueEmbeddingState(
+  technique: string,
+  expectedChunkCount: number
+): Promise<CreativeTechniqueEmbeddingState> {
+  return getCreativeTechniqueState(
+    pool,
+    technique,
+    expectedChunkCount
+  );
+}
+
+export async function insertCreativeTechniqueEmbeddings(
+  technique: string,
+  inputs: InsertEmbeddingInput[]
+): Promise<"inserted" | "already-exists"> {
+  if (
+    inputs.length === 0 ||
+    inputs.some(
+      (input, index) =>
+        input.sourceType !== "creative-rag" ||
+        input.metadata.knowledgeType !== "creative_technique" ||
+        input.metadata.technique !== technique ||
+        input.metadata.chunkIndex !== index ||
+        input.metadata.chunkCount !== inputs.length
+    )
+  ) {
+    throw new Error(
+      `Lote de embeddings inválido para a técnica "${technique}".`
+    );
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext($1))",
+      [`creative-rag:${technique}`]
+    );
+
+    const state = await getCreativeTechniqueState(
+      client,
+      technique,
+      inputs.length
+    );
+
+    if (state === "complete") {
+      await client.query("COMMIT");
+      return "already-exists";
+    }
+
+    if (state === "partial") {
+      throw new Error(
+        `A técnica "${technique}" possui embeddings incompletos. ` +
+          "Verifique os registros antes de tentar novamente."
+      );
+    }
+
+    for (const input of inputs) {
+      await client.query(
+        `
+          INSERT INTO embeddings
+            (source_type, content, embedding, metadata)
+          VALUES ($1, $2, $3::vector, $4::jsonb)
+        `,
+        [
+          input.sourceType,
+          input.content,
+          `[${input.embedding.join(",")}]`,
+          JSON.stringify(input.metadata),
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
+    return "inserted";
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export interface SearchResult {
   id: string;
   sourceType: string;

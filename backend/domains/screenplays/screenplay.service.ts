@@ -95,6 +95,7 @@ ${idea.description}
     projectId: input.projectId,
     useRag: true,
     topK: 5,
+    userId: input.userId,
   });
 
   const parsedScreenplay = parseGeneratedScreenplay(

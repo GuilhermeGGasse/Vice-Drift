@@ -109,20 +109,18 @@ export async function maybeSummarizeChatConversation(
 
   const lastSummarizedMessage =
     messagesToSummarize[
-      messagesToSummarize.length - 1
+    messagesToSummarize.length - 1
     ];
 
-  const generation =
-    await generateText({
-      systemPrompt:
-        buildSummarySystemPrompt(),
 
-      userPrompt:
-        buildSummaryUserPrompt(
-          conversation.summary,
-          messagesToSummarize
-        ),
-    });
+  const generation = await generateText({
+    userId: conversation.userId,
+    systemPrompt: buildSummarySystemPrompt(),
+    userPrompt: buildSummaryUserPrompt(
+      conversation.summary,
+      messagesToSummarize
+    ),
+  });
 
   const summary = generation.text.trim();
 

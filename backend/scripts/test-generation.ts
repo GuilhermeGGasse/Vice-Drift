@@ -4,6 +4,7 @@ import { generateText } from "../orchestrate/generation/generation.service.js";
 
 async function main() {
   const result = await generateText({
+    userId: "261",
     systemPrompt:
       "Answer clearly and briefly. Do not invent information.",
     userPrompt:

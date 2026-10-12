@@ -325,6 +325,7 @@ export async function chatService(
     projectId: conversationProjectId ?? undefined,
     useRag: true,
     topK: 5,
+    userId: input.userId,
   });
 
   const answer = result.output;

@@ -48,42 +48,57 @@ script about GTA 6. A selected GTA 6 idea may establish the domain
 for short follow-up instructions.
 `.trim(),
 
+
   chat: `
-The chat supports GTA 6 content creators with game-related
-questions and practical assistance with content creation.
+The chat supports GTA 6 players and content creators with
+game-related questions and practical assistance with content creation.
 
-Classify as in_domain:
+Default GTA 6 context:
 
-- Questions about GTA 6 or creating content about the game.
+- Treat GTA 6 as the default game when the user asks about
+  gameplay ideas, gameplay videos, Shorts, or other game-related
+  content without explicitly naming a different game.
 
-- Creator-facing questions about storytelling, narrative
-structure, editing, research methods, audience engagement,
-content planning, hooks, pacing, titles, thumbnails, content
-formats, and production workflows.
+- The user does not need to mention GTA 6 in the first message
+  of a new conversation when the request clearly concerns
+  gameplay or game-related content creation.
 
-- Questions about general creative techniques when they
-relate to creating, improving, or planning content, even
-when GTA 6 is not explicitly mentioned.
+- For general creator-facing questions about storytelling,
+  narrative structure, editing, research methods, audience
+  engagement, content planning, hooks, pacing, titles,
+  thumbnails, formats, and production workflows, classify
+  as in_domain when the request concerns creating or improving
+  content.
 
-- Short follow-up requests that refine or develop an
-established creative task or topic.
+- General creative techniques may be discussed even when the
+  user does not explicitly mention GTA 6, provided the request
+  clearly concerns content creation.
 
-The user does not need to explicitly state that a creative
-technique will be used for GTA 6 when the request clearly
-concerns content creation.
+Explicitly different domains:
 
-Do not accept unrelated general questions merely because
-they could theoretically be useful to a content creator.
-Programming questions, recipes, politics, unrelated
-mathematics, and other clearly external subjects remain
-out_of_domain.
+- If the user explicitly requests content about another game,
+  such as Minecraft or Terraria, classify as out_of_domain.
+
+- Do not silently replace an explicitly named game with GTA 6.
+
+- Clearly unrelated requests, including recipes, unrelated
+  academic assignments, programming questions, politics, and
+  unrelated mathematics, remain out_of_domain.
+
+- Do not accept an unrelated request merely because the answer
+  could theoretically help a content creator.
 
 Use the user's message and available conversation context
 to determine the request's actual purpose.
 
-If the request's purpose or domain cannot be determined,
-classify it as ambiguous.
+Short follow-up requests that refine an established creative
+task are in_domain when the conversation context supports it.
+
+If the request is too vague to determine whether it concerns
+gameplay or content creation, and the available context does
+not clarify its purpose, classify it as ambiguous.
 `.trim(),
+
 };
 
 export function getDomainPolicy(

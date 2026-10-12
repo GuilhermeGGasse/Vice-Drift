@@ -1,8 +1,8 @@
+
 import { validateInput } from "../orchestrate/guardrails/input/input.guardrail.js";
 
 function testValidInput() {
   const result = validateInput({
-    task: "  Answer using the supplied context.  ",
     userInput: "   What happens if an NPC sees a visible weapon?   ",
   });
 
@@ -12,7 +12,6 @@ function testValidInput() {
 
 function testInvalidInput() {
   const result = validateInput({
-    task: "   ",
     userInput: "",
   });
 

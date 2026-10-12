@@ -27,7 +27,9 @@
     "test:ideas": "vitest run tests/ideas",
     "test:screenplays": "vitest run tests/screenplays",
     "test:activity": "vitest run tests/activity",
-    "test:media": "vitest run tests/media"
+    "test:media": "vitest run tests/media",
+    "test:plans": "vitest run tests/plans",
+    "test:orchestrate": "vitest run tests/orchestrate"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",

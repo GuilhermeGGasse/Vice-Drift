@@ -1,5 +1,7 @@
 import { runOrchestrator } from "../orchestrate/orchestrator/orchestrator.service.js";
 
+const TEST_USER_ID = "261";
+
 const queries = [
   //"How do NPCs react when the player carries weapons in public?",
   //"What is known about stealing cars in GTA 6?",
@@ -19,11 +21,12 @@ async function main(): Promise<void> {
 
     try {
       const result = await runOrchestrator({
+        userId: TEST_USER_ID,
         type: "factual_qa",
         input: query,
         useRag: true,
         topK: 5,
-      });
+      });;
 
       console.log("\nANSWER:");
       console.log(result.output);
@@ -50,10 +53,9 @@ async function main(): Promise<void> {
         );
 
         console.log(
-          `KNOWLEDGE TYPE: ${
-            typeof context.metadata.knowledgeType === "string"
-              ? context.metadata.knowledgeType
-              : "unknown"
+          `KNOWLEDGE TYPE: ${typeof context.metadata.knowledgeType === "string"
+            ? context.metadata.knowledgeType
+            : "unknown"
           }`
         );
 

@@ -33,11 +33,14 @@ export async function runOrchestrator(
   }
 
   // 2. Verifica se a solicitação pertence ao domínio do ViceDrift.
+
   const domainValidation = await validateDomain({
+    userId: input.userId,
     taskType: input.type,
     userInput: inputValidation.normalizedUserInput,
     contextualInput: input.contextualInput,
   });
+
 
   if (domainValidation.decision === "out_of_domain") {
     throw new OutOfDomainError();
@@ -71,11 +74,13 @@ export async function runOrchestrator(
         await Promise.all([
           retrieveContext({
             query: retrievalQuery,
+            userId: input.userId,
             topK,
             sourceType: "global-rag",
           }),
           retrieveContext({
             query: retrievalQuery,
+            userId: input.userId,
             topK,
             sourceType: "creative-rag",
           }),
@@ -88,6 +93,7 @@ export async function runOrchestrator(
     } else {
       context = await retrieveContext({
         query: retrievalQuery,
+        userId: input.userId,
         topK,
       });
     }
@@ -104,9 +110,11 @@ export async function runOrchestrator(
 
   // 5. Executa a geração.
   const generation = await generateText({
+    userId: input.userId,
     systemPrompt: prompt.systemPrompt,
     userPrompt: prompt.userPrompt,
   });
+
 
   // 6. Valida a saída.
   const outputValidation = validateOutput({

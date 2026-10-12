@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 
 import {
@@ -17,8 +18,11 @@ import {
   generateScreenplayService,
 } from "../domains/screenplays/screenplay.service.js";
 
+const TEST_USER_ID = "261";
+
 async function main() {
   const project = await createProjectService({
+    userId: TEST_USER_ID,
     name: "Full Flow Test Project",
   });
 
@@ -28,6 +32,7 @@ async function main() {
   try {
     const research =
       await createAndProcessResearch({
+        userId: TEST_USER_ID,
         projectId: project.id,
         query:
           "How do NPC awareness and police reactions work during criminal activity in GTA 6?",
@@ -38,6 +43,7 @@ async function main() {
 
     const idea =
       await generateIdeaService({
+        userId: TEST_USER_ID,
         projectId: project.id,
         researchId: research.id,
         prompt:
@@ -50,6 +56,7 @@ async function main() {
 
     const screenplay =
       await generateScreenplayService({
+        userId: TEST_USER_ID,
         projectId: project.id,
         ideaId: idea.id,
         prompt: `
@@ -76,11 +83,12 @@ Description: ${idea.description}
       screenplayIdeaId: screenplay.ideaId,
     });
   } finally {
-    await deleteProjectService(project.id);
-
-    console.log(
-      "\nProjeto de teste deletado."
+    await deleteProjectService(
+      project.id,
+      TEST_USER_ID
     );
+
+    console.log("\nProjeto de teste deletado.");
   }
 }
 

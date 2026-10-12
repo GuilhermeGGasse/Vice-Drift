@@ -1,3 +1,4 @@
+
 import OpenAI from "openai";
 
 import { env } from "../../../src/config/env.js";
@@ -10,9 +11,18 @@ import type {
 
 import { getDomainPolicy } from "./domain.policy.js";
 
+import {
+  reserveOpenAiUsage,
+  settleOpenAiUsage,
+  releaseOpenAiUsage,
+} from "../../../services/plans/usage.runtime.js";
+
 const openai = new OpenAI({
   apiKey: env.OPENAI_API_KEY,
 });
+
+const MODEL = "gpt-4.1-mini";
+const MAX_OUTPUT_TOKENS = 100;
 
 const ALLOWED_DECISIONS: DomainDecision[] = [
   "in_domain",
@@ -23,17 +33,13 @@ const ALLOWED_DECISIONS: DomainDecision[] = [
 export async function validateDomain(
   input: DomainGuardrailRequest
 ): Promise<DomainGuardrailResult> {
-  const taskPolicy =
-    getDomainPolicy(input.taskType);
+  const taskPolicy = getDomainPolicy(input.taskType);
 
   const contextualInput =
     input.contextualInput?.trim() ||
     "NO ADDITIONAL CONTEXT.";
 
-  const response = await openai.responses.create({
-    model: "gpt-4.1-mini",
-
-    instructions: `
+  const instructions = `
 You classify whether a user request belongs to the ViceDrift product domain.
 
 ViceDrift is specialized in GTA 6 and GTA 6 content creation.
@@ -70,9 +76,9 @@ GLOBAL RULES:
 
 Do not answer the user's request.
 Only classify it.
-`.trim(),
+`.trim();
 
-    input: `
+  const requestInput = `
 TASK POLICY:
 ${taskPolicy}
 
@@ -89,8 +95,66 @@ DECISION:
 
 REASON:
 <short explanation>
-`.trim(),
+`.trim();
+
+  const reservation = await reserveOpenAiUsage({
+    userId: input.userId,
+    inputText: `${instructions}\n${requestInput}`,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    operationType: "domain_validation",
+    metadata: {
+      taskType: input.taskType,
+    },
   });
+
+  let response: Awaited<
+    ReturnType<typeof openai.responses.create>
+  >;
+
+  try {
+    response = await openai.responses.create({
+      model: MODEL,
+      instructions,
+      input: requestInput,
+      max_output_tokens: MAX_OUTPUT_TOKENS,
+    });
+  } catch (error) {
+    try {
+      await releaseOpenAiUsage(reservation);
+    } catch (releaseError) {
+      console.error(
+        "Failed to release domain validation usage reservation:",
+        releaseError
+      );
+    }
+
+    throw error;
+  }
+
+  if (!response.usage) {
+    // Keep the reservation pending for reconciliation:
+    // the provider call succeeded, but its actual usage is unavailable.
+    throw new Error(
+      "OpenAI response did not include usage data for domain validation."
+    );
+  }
+
+  await settleOpenAiUsage(
+    reservation,
+    {
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+      cachedInputTokens:
+        response.usage.input_tokens_details?.cached_tokens ?? 0,
+    },
+    {
+      modelName: response.model,
+      countAsUserRequest: input.countAsUserRequest ?? true,
+      metadata: {
+        taskType: input.taskType,
+      },
+    }
+  );
 
   const output = response.output_text.trim();
 

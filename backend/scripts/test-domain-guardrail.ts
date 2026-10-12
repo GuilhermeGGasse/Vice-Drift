@@ -176,7 +176,11 @@ async function main(): Promise<void> {
     console.log("=".repeat(100));
 
     try {
-      const result = await validateDomain(testCase.input);
+      const result = await validateDomain({
+        ...testCase.input,
+        userId: "261",
+        countAsUserRequest: false,
+      });
 
       console.log("DECISION:");
       console.log(result.decision);

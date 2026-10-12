@@ -5,7 +5,11 @@ import { resolve } from "node:path";
 
 import { chunkText } from "../chunking.js";
 import { generateEmbedding } from "../embedding.js";
-import { insertEmbedding } from "../db.js";
+import {
+  getCreativeTechniqueEmbeddingState,
+  insertCreativeTechniqueEmbeddings,
+  type InsertEmbeddingInput,
+} from "../db.js";
 
 const FILE_PATH = resolve(
   process.cwd(),
@@ -193,90 +197,111 @@ function buildEmbeddingText(
   return sections.join("\n\n");
 }
 
+
 async function ingestCreativeTechniques(): Promise<void> {
-  console.log(
-    `Lendo técnicas criativas: ${FILE_PATH}`
-  );
+  console.log(`Lendo técnicas criativas: ${FILE_PATH}`);
 
-  const fileContent =
-    await readFile(FILE_PATH, "utf8");
+  const fileContent = await readFile(FILE_PATH, "utf8");
+  const techniques = parseTechniques(fileContent);
 
-  const techniques =
-    parseTechniques(fileContent);
+  const techniqueNames = new Set<string>();
 
-  console.log(
-    `Técnicas encontradas: ${techniques.length}`
-  );
+  for (const technique of techniques) {
+    const key = technique.technique.trim().toLocaleLowerCase();
 
+    if (techniqueNames.has(key)) {
+      throw new Error(
+        `Técnica duplicada no arquivo: "${technique.technique}".`
+      );
+    }
+
+    techniqueNames.add(key);
+  }
+
+  console.log(`Técnicas encontradas: ${techniques.length}`);
+
+  let insertedTechniques = 0;
+  let skippedTechniques = 0;
   let insertedChunks = 0;
 
-  for (
-    const [techniqueIndex, technique]
-    of techniques.entries()
-  ) {
-    const text =
-      buildEmbeddingText(technique);
+  for (const technique of techniques) {
+    const text = buildEmbeddingText(technique);
+    const chunks = chunkText(text);
 
-    const chunks =
-      chunkText(text);
+    console.log(`\nProcessando: ${technique.technique}`);
+    console.log(`Chunks gerados: ${chunks.length}`);
 
-    console.log(
-      `\nProcessando: ${technique.technique}`
+    const state = await getCreativeTechniqueEmbeddingState(
+      technique.technique,
+      chunks.length
     );
 
-    console.log(
-      `Chunks gerados: ${chunks.length}`
-    );
+    if (state === "complete") {
+      skippedTechniques++;
+
+      console.log(
+        `Técnica já ingerida; ignorando: ${technique.technique}`
+      );
+
+      continue;
+    }
+
+    if (state === "partial") {
+      throw new Error(
+        `A técnica "${technique.technique}" possui embeddings ` +
+          "incompletos. A ingestão foi interrompida."
+      );
+    }
+
+    const inputs: InsertEmbeddingInput[] = [];
 
     for (const chunk of chunks) {
-      const embedding =
-        await generateEmbedding(
-          chunk.text
-        );
+      const embedding = await generateEmbedding(chunk.text);
 
-      await insertEmbedding({
+      inputs.push({
         sourceType: SOURCE_TYPE,
         content: chunk.text,
         embedding,
         metadata: {
-          knowledgeType:
-            "creative_technique",
-
-          technique:
-            technique.technique,
-
-          category:
-            technique.category,
-
-          difficulty:
-            technique.difficulty,
-
-          techniqueIndex,
-
-          chunkIndex:
-            chunk.index,
-
-          chunkCount:
-            chunks.length,
+          knowledgeType: "creative_technique",
+          technique: technique.technique,
+          category: technique.category,
+          difficulty: technique.difficulty,
+          techniqueIndex: techniques.indexOf(technique),
+          chunkIndex: chunk.index,
+          chunkCount: chunks.length,
         },
       });
-
-      insertedChunks++;
-
-      console.log(
-        `Embedding do chunk ${chunk.index} inserido.`
-      );
     }
+
+    const result = await insertCreativeTechniqueEmbeddings(
+      technique.technique,
+      inputs
+    );
+
+    if (result === "already-exists") {
+      skippedTechniques++;
+      console.log(
+        `Técnica inserida por outra execução; ignorando: ${technique.technique}`
+      );
+      continue;
+    }
+
+    insertedTechniques++;
+    insertedChunks += chunks.length;
+
+    console.log(
+      `${chunks.length} embedding(s) inserido(s) para ${technique.technique}.`
+    );
   }
 
   console.log(
     JSON.stringify({
-      event:
-        "creative_techniques_ingestion_completed",
-      techniqueCount:
-        techniques.length,
-      chunkCount:
-        insertedChunks,
+      event: "creative_techniques_ingestion_completed",
+      techniqueCount: techniques.length,
+      insertedTechniques,
+      skippedTechniques,
+      insertedChunks,
     })
   );
 }

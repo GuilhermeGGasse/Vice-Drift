@@ -21,6 +21,7 @@ const IDEA_PROMPT =
 
 const TOP_K = 5;
 const FORMAT = "long" as const;
+const TEST_USER_ID = "261";
 
 function getMetadataValue(
   metadata: unknown,
@@ -107,6 +108,7 @@ async function generateCondition(
   });
 
   const generation = await generateText({
+    userId: TEST_USER_ID,
     systemPrompt: prompt.systemPrompt,
     userPrompt: prompt.userPrompt,
   });
@@ -154,9 +156,11 @@ async function main(): Promise<void> {
 
   // 2. Validar o domínio uma única vez.
   const domainValidation = await validateDomain({
+    userId: TEST_USER_ID,
     taskType: "idea_generation",
     userInput: normalizedUserInput,
     contextualInput: undefined,
+    countAsUserRequest: false,
   });
 
   if (domainValidation.decision === "out_of_domain") {

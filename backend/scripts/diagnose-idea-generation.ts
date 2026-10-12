@@ -144,7 +144,9 @@ async function main(): Promise<void> {
     console.log(`TOP_K: ${TOP_K}`);
     console.log(`PROJECT ID: ${projectId}`);
 
+
     const result = await runOrchestrator({
+      userId: TEST_USER_ID,
       type: "idea_generation",
       input: IDEA_PROMPT,
       projectId,
@@ -152,6 +154,7 @@ async function main(): Promise<void> {
       topK: TOP_K,
       format: "long",
     });
+
 
     const contexts = result.contextUsed ?? [];
 

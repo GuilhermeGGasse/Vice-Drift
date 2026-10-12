@@ -1,7 +1,8 @@
+
 import { buildPrompt } from "../orchestrate/prompts/prompt.builder.js";
 
 const prompt = buildPrompt({
-  task: "Answer a question using the supplied context.",
+  taskType: "factual_qa",
   userInput: "What happens if an NPC sees a visible weapon?",
   context: [
     {

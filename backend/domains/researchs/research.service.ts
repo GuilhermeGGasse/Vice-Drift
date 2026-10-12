@@ -36,6 +36,7 @@ export async function createAndProcessResearch(
         useRag: true,
         topK: 5,
         projectId: research.projectId,
+        userId: input.userId,
       });
 
     return await updateResearchResult({

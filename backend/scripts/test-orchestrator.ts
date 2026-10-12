@@ -2,9 +2,11 @@ import "dotenv/config";
 
 import { runOrchestrator } from "../orchestrate/orchestrator/orchestrator.service.js";
 
+
 async function main() {
   const result = await runOrchestrator({
-    type: "Answer the user's question using the available context.",
+    userId: "SUBSTITUA_PELO_ID_DO_USUARIO_DE_TESTE",
+    type: "factual_qa",
     input:
       "How can players steal cars in different ways in GTA 6?",
     useRag: true,
@@ -22,8 +24,3 @@ async function main() {
     result.contextUsed?.length ?? 0
   );
 }
-
-main().catch((error) => {
-  console.error("Erro no teste do orchestrator:", error);
-  process.exit(1);
-});
