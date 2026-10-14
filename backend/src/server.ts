@@ -23,7 +23,10 @@ export function buildServer() {
   });
 
   fastify.register(cors, {
-    origin: "http://localhost:3000",
+    origin: [
+      "http://localhost:3000",
+      "https://overflowing-fulfillment-production-d48b.up.railway.app",
+    ],
     methods: [
       "GET",
       "POST",
