@@ -14,7 +14,7 @@
     "test:ingest": "tsx scripts/ingest.ts",
     "test:db": "tsx scripts/test-db.ts",
     "test:query": "tsx scripts/test-query.ts",
-    "test:rag": "tsx scripts/test-rag.ts",
+    "test:rag": "tsx scripts/test-rag-retrieval.ts",
     "test:generation": "tsx orchestrate/scripts/test-generation.ts",
     "test:prompt": "tsx orchestrate/scripts/test-prompt.ts",
     "test:input-guardrail": "tsx orchestrate/scripts/test-input-guardrail.ts",

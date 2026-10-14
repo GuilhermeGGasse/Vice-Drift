@@ -1,7 +1,5 @@
 "use client";
 
-//import { useParams } from "next/navigation";
-
 import {
   useParams,
   useSearchParams,
@@ -18,6 +16,7 @@ import { getProjectById } from "@/services/project.service";
 import {
   createResearch,
   getResearchByProjectId,
+  deleteResearch,
 } from "@/services/research.service";
 
 import {
@@ -36,13 +35,10 @@ import {
 
 import type { Project } from "@/types/project";
 import type { Research } from "@/types/research";
-
 import type {
   Idea,
-  IdeaStatus,
   IdeaType,
 } from "@/types/idea";
-
 import type { Screenplay } from "@/types/screenplay";
 
 import ProjectHeader from "@/components/projects/ProjectHeader";
@@ -55,10 +51,10 @@ import Link from "next/link";
 type WorkspaceTab =
   | "research"
   | "ideas"
-  | "screenplays";
+  | "screenplays"
+  | "media";
 
 export default function ProjectPage() {
-  //const params = useParams();
   const params = useParams();
   const searchParams = useSearchParams();
 
@@ -91,7 +87,6 @@ export default function ProjectPage() {
   ] = useState<string | null>(null);
 
   // Research
-
   const [
     researchItems,
     setResearchItems,
@@ -113,7 +108,6 @@ export default function ProjectPage() {
   ] = useState(false);
 
   // Ideas
-
   const [ideas, setIdeas] =
     useState<Idea[]>([]);
 
@@ -142,8 +136,6 @@ export default function ProjectPage() {
     setSelectedResearchId,
   ] = useState("");
 
-  // Idea editing
-
   const [
     editingIdeaId,
     setEditingIdeaId,
@@ -160,7 +152,6 @@ export default function ProjectPage() {
   ] = useState("");
 
   // Screenplays
-
   const [
     screenplays,
     setScreenplays,
@@ -186,10 +177,6 @@ export default function ProjectPage() {
     setSelectedIdeaId,
   ] = useState("");
 
-  // Screenplay editing
-
-
-
   useEffect(() => {
     const tab = searchParams.get("tab");
 
@@ -198,66 +185,15 @@ export default function ProjectPage() {
       tab === "ideas" ||
       tab === "screenplays"
     ) {
-      setActiveTab(tab);
+      setActiveTab(tab as WorkspaceTab);
     }
   }, [searchParams]);
-
-  useEffect(() => {
-    const hash = window.location.hash;
-
-    if (!hash) {
-      return;
-    }
-
-    const elementId = hash.slice(1);
-
-    let highlightTimeout: number | undefined;
-
-    const timeout = window.setTimeout(() => {
-      const element =
-        document.getElementById(elementId);
-
-      if (!element) {
-        return;
-      }
-
-      element.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-
-      element.style.borderColor =
-        "rgb(217 70 239)";
-
-      highlightTimeout = window.setTimeout(() => {
-        element.style.borderColor = "";
-      }, 2000);
-    }, 100);
-
-    return () => {
-      window.clearTimeout(timeout);
-
-      if (highlightTimeout) {
-        window.clearTimeout(highlightTimeout);
-      }
-    };
-  }, [
-    activeTab,
-    researchItems,
-    ideas,
-    screenplays,
-  ]);
 
   useEffect(() => {
     async function loadProject() {
       try {
         setCriticalError(null);
-
-        const data =
-          await getProjectById(
-            projectId
-          );
-
+        const data = await getProjectById(projectId);
         setProject(data);
       } catch (error) {
         setCriticalError(
@@ -272,11 +208,7 @@ export default function ProjectPage() {
 
     async function loadResearch() {
       try {
-        const data =
-          await getResearchByProjectId(
-            projectId
-          );
-
+        const data = await getResearchByProjectId(projectId);
         setResearchItems(data);
       } catch (error) {
         setActionError(
@@ -291,11 +223,7 @@ export default function ProjectPage() {
 
     async function loadIdeas() {
       try {
-        const data =
-          await getIdeasByProjectId(
-            projectId
-          );
-
+        const data = await getIdeasByProjectId(projectId);
         setIdeas(data);
       } catch (error) {
         setActionError(
@@ -310,11 +238,7 @@ export default function ProjectPage() {
 
     async function loadScreenplays() {
       try {
-        const data =
-          await getScreenplaysByProjectId(
-            projectId
-          );
-
+        const data = await getScreenplaysByProjectId(projectId);
         setScreenplays(data);
       } catch (error) {
         setActionError(
@@ -349,17 +273,10 @@ export default function ProjectPage() {
     };
   }, [successMessage]);
 
-  // Idea editing
-
-  function startEditingIdea(
-    idea: Idea
-  ) {
+  function startEditingIdea(idea: Idea) {
     setEditingIdeaId(idea.id);
     setEditingIdeaTitle(idea.title);
-
-    setEditingIdeaDescription(
-      idea.description
-    );
+    setEditingIdeaDescription(idea.description);
   }
 
   function cancelEditingIdea() {
@@ -375,203 +292,125 @@ export default function ProjectPage() {
     try {
       setActionError(null);
       setSuccessMessage(null);
-
-      const updated = await updateIdea(id, {
-        status,
-      });
-
+      const updated = await updateIdea(id, { status });
       setIdeas((current) =>
-        current.map((idea) =>
-          idea.id === id
-            ? updated
-            : idea
-        )
+        current.map((idea) => (idea.id === id ? updated : idea))
       );
-
-      setSuccessMessage(
-        `Idea marked as ${status}.`
-      );
+      setSuccessMessage(`Idea marked as ${status}.`);
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to update idea status."
+        error instanceof Error ? error.message : "Failed to update idea status."
       );
     }
   }
 
-  async function saveIdea(
-    id: string
-  ) {
+  async function saveIdea(id: string) {
     try {
       setActionError(null);
       setSuccessMessage(null);
-
-      const updated =
-        await updateIdea(id, {
-          title: editingIdeaTitle,
-          description:
-            editingIdeaDescription,
-          status: "saved",
-        });
-
+      const updated = await updateIdea(id, {
+        title: editingIdeaTitle,
+        description: editingIdeaDescription,
+        status: "saved",
+      });
       setIdeas((current) =>
-        current.map((idea) =>
-          idea.id === id
-            ? updated
-            : idea
-        )
+        current.map((idea) => (idea.id === id ? updated : idea))
       );
-
-      setSuccessMessage(
-        "Idea saved successfully."
-      );
-
+      setSuccessMessage("Idea saved successfully.");
       cancelEditingIdea();
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to update idea."
+        error instanceof Error ? error.message : "Failed to update idea."
       );
     }
   }
 
-  async function handleDeleteIdea(
-    id: string
-  ) {
-    const confirmed =
-      window.confirm(
-        "Delete this idea?"
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
+  async function handleDeleteIdea(id: string) {
+    if (!window.confirm("Delete this idea?")) return;
     try {
       setActionError(null);
       setSuccessMessage(null);
-
       await deleteIdea(id);
-
-      setIdeas((current) =>
-        current.filter(
-          (idea) => idea.id !== id
-        )
-      );
-
-      setSuccessMessage(
-        "Idea deleted successfully."
-      );
+      setIdeas((current) => current.filter((idea) => idea.id !== id));
+      setSuccessMessage("Idea deleted successfully.");
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to delete idea."
+        error instanceof Error ? error.message : "Failed to delete idea."
       );
     }
   }
 
-  // Research
-
-  async function handleResearchSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleResearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const query =
-      researchQuery.trim();
-
-    if (!query) {
-      return;
-    }
+    const query = researchQuery.trim();
+    if (!query) return;
 
     try {
       setResearchCreating(true);
       setActionError(null);
       setSuccessMessage(null);
-
-      const research =
-        await createResearch({
-          projectId,
-          query,
-        });
-
-      setResearchItems(
-        (current) => [
-          research,
-          ...current,
-        ]
-      );
-
+      const research = await createResearch({ projectId, query });
+      setResearchItems((current) => [research, ...current]);
       setResearchQuery("");
-
-      setSuccessMessage(
-        "Research completed successfully."
-      );
+      setSuccessMessage("Research completed successfully.");
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to create research."
+        error instanceof Error ? error.message : "Failed to create research."
       );
     } finally {
       setResearchCreating(false);
     }
   }
 
-  // Ideas
+  async function handleDeleteResearch(id: string) {
+    if (!window.confirm("Delete this research?")) return;
 
-  async function handleIdeaSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
+    try {
+      setActionError(null);
+      setSuccessMessage(null);
 
-    const prompt =
-      ideaPrompt.trim();
+      await deleteResearch(id);
 
-    if (!prompt) {
-      return;
+      setResearchItems((current) =>
+        current.filter((research) => research.id !== id)
+      );
+
+      setSuccessMessage("Research deleted successfully.");
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete research."
+      );
     }
+  } 
+
+  async function handleIdeaSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prompt = ideaPrompt.trim();
+    if (!prompt) return;
 
     try {
       setIdeaGenerating(true);
       setActionError(null);
       setSuccessMessage(null);
-
-      const idea =
-        await generateIdea({
-          projectId,
-          researchId:
-            selectedResearchId ||
-            null,
-          prompt,
-          type: ideaType,
-        });
-
-      setIdeas((current) => [
-        idea,
-        ...current,
-      ]);
-
+      const idea = await generateIdea({
+        projectId,
+        researchId: selectedResearchId || null,
+        prompt,
+        type: ideaType,
+      });
+      setIdeas((current) => [idea, ...current]);
       setIdeaPrompt("");
-
-      setSuccessMessage(
-        "Idea generated successfully."
-      );
+      setSuccessMessage("Idea generated successfully.");
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to generate idea."
+        error instanceof Error ? error.message : "Failed to generate idea."
       );
     } finally {
       setIdeaGenerating(false);
     }
   }
-
-  // Screenplay editing
 
   async function changeScreenplayStatus(
     id: string,
@@ -580,125 +419,63 @@ export default function ProjectPage() {
     try {
       setActionError(null);
       setSuccessMessage(null);
-
-      const updated =
-        await updateScreenplay(id, {
-          status,
-        });
-
+      const updated = await updateScreenplay(id, { status });
       setScreenplays((current) =>
-        current.map((screenplay) =>
-          screenplay.id === id
-            ? updated
-            : screenplay
-        )
+        current.map((s) => (s.id === id ? updated : s))
       );
-
-      setSuccessMessage(
-        `Screenplay marked as ${status}.`
-      );
+      setSuccessMessage(`Screenplay marked as ${status}.`);
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to update screenplay status."
+        error instanceof Error ? error.message : "Failed to update screenplay status."
       );
     }
   }
 
-  async function handleDeleteScreenplay(
-    id: string
-  ) {
-    const confirmed =
-      window.confirm(
-        "Delete this screenplay?"
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
+  async function handleDeleteScreenplay(id: string) {
+    if (!window.confirm("Delete this screenplay?")) return;
     try {
       setActionError(null);
       setSuccessMessage(null);
-
       await deleteScreenplay(id);
-
-      setScreenplays((current) =>
-        current.filter(
-          (screenplay) =>
-            screenplay.id !== id
-        )
-      );
-
-      setSuccessMessage(
-        "Screenplay deleted successfully."
-      );
+      setScreenplays((current) => current.filter((s) => s.id !== id));
+      setSuccessMessage("Screenplay deleted successfully.");
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to delete screenplay."
+        error instanceof Error ? error.message : "Failed to delete screenplay."
       );
     }
   }
 
-  // Screenplays
-
-  async function handleScreenplaySubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleScreenplaySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const prompt =
-      screenplayPrompt.trim();
-
-    if (!prompt) {
-      return;
-    }
+    const prompt = screenplayPrompt.trim();
+    if (!prompt) return;
 
     try {
       setScreenplayGenerating(true);
       setActionError(null);
       setSuccessMessage(null);
-
-      const screenplay =
-        await generateScreenplay({
-          projectId,
-          ideaId:
-            selectedIdeaId || null,
-          prompt,
-        });
-
-      setScreenplays((current) => [
-        screenplay,
-        ...current,
-      ]);
-
+      const screenplay = await generateScreenplay({
+        projectId,
+        ideaId: selectedIdeaId || null,
+        prompt,
+      });
+      setScreenplays((current) => [screenplay, ...current]);
       setScreenplayPrompt("");
-
-      setSuccessMessage(
-        "Screenplay generated successfully."
-      );
+      setSuccessMessage("Screenplay generated successfully.");
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to generate screenplay."
+        error instanceof Error ? error.message : "Failed to generate screenplay."
       );
     } finally {
       setScreenplayGenerating(false);
     }
   }
 
-  // Loading / critical errors
-
   if (loading) {
     return (
       <main className="min-h-screen bg-black p-8 text-white">
-        <p className="text-zinc-400">
-          Loading project...
-        </p>
+        <p className="text-zinc-400">Loading project...</p>
       </main>
     );
   }
@@ -707,8 +484,7 @@ export default function ProjectPage() {
     return (
       <main className="min-h-screen bg-black p-8 text-white">
         <p className="text-red-400">
-          {criticalError ??
-            "Project not found."}
+          {criticalError ?? "Project not found."}
         </p>
       </main>
     );
@@ -735,9 +511,7 @@ export default function ProjectPage() {
         <nav className="mb-6 flex flex-wrap gap-2 border-b border-zinc-800">
           <button
             type="button"
-            onClick={() =>
-              setActiveTab("research")
-            }
+            onClick={() => setActiveTab("research")}
             className={`border-b-2 px-4 py-3 text-sm transition ${activeTab === "research"
               ? "border-fuchsia-500 text-fuchsia-300"
               : "border-transparent text-zinc-500 hover:text-zinc-300"
@@ -751,9 +525,7 @@ export default function ProjectPage() {
 
           <button
             type="button"
-            onClick={() =>
-              setActiveTab("ideas")
-            }
+            onClick={() => setActiveTab("ideas")}
             className={`border-b-2 px-4 py-3 text-sm transition ${activeTab === "ideas"
               ? "border-white text-white"
               : "border-transparent text-zinc-500 hover:text-zinc-300"
@@ -767,9 +539,7 @@ export default function ProjectPage() {
 
           <button
             type="button"
-            onClick={() =>
-              setActiveTab("screenplays")
-            }
+            onClick={() => setActiveTab("screenplays")}
             className={`border-b-2 px-4 py-3 text-sm transition ${activeTab === "screenplays"
               ? "border-white text-white"
               : "border-transparent text-zinc-500 hover:text-zinc-300"
@@ -780,19 +550,22 @@ export default function ProjectPage() {
               {screenplays.length}
             </span>
           </button>
+
+          {/* Aba de Mídia sinalizada como "Em breve" (Em progresso) 
+          <div className="border-b-2 border-transparent px-4 py-3 text-sm text-zinc-600 cursor-not-allowed flex items-center gap-2 select-none">
+            Media
+            <span className="rounded-full bg-zinc-900 border border-zinc-800 px-2 py-0.5 text-[10px] font-medium text-fuchsia-400 uppercase tracking-wide">
+              Em breve
+            </span>
+          </div>*/}
         </nav>
 
         {actionError && (
           <div className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-300">
-            <span>
-              {actionError}
-            </span>
-
+            <span>{actionError}</span>
             <button
               type="button"
-              onClick={() =>
-                setActionError(null)
-              }
+              onClick={() => setActionError(null)}
               className="text-xs text-red-300 hover:text-white"
             >
               Dismiss
@@ -809,123 +582,55 @@ export default function ProjectPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {activeTab === "research" && (
             <ResearchSection
-              researchItems={
-                researchItems
-              }
-              researchQuery={
-                researchQuery
-              }
-              researchLoading={
-                researchLoading
-              }
-              researchCreating={
-                researchCreating
-              }
-              onResearchQueryChange={
-                setResearchQuery
-              }
-              onSubmit={
-                handleResearchSubmit
-              }
+              researchItems={researchItems}
+              researchQuery={researchQuery}
+              researchLoading={researchLoading}
+              researchCreating={researchCreating}
+              onResearchQueryChange={setResearchQuery}
+              onSubmit={handleResearchSubmit}
+              onDeleteResearch={handleDeleteResearch}
             />
           )}
 
           {activeTab === "ideas" && (
             <IdeasSection
               ideas={ideas}
-              researchItems={
-                researchItems
-              }
+              researchItems={researchItems}
               ideaPrompt={ideaPrompt}
               ideaType={ideaType}
-              selectedResearchId={
-                selectedResearchId
-              }
-              ideasLoading={
-                ideasLoading
-              }
-              ideaGenerating={
-                ideaGenerating
-              }
-              editingIdeaId={
-                editingIdeaId
-              }
-              editingIdeaTitle={
-                editingIdeaTitle
-              }
-              editingIdeaDescription={
-                editingIdeaDescription
-              }
-              onIdeaPromptChange={
-                setIdeaPrompt
-              }
-              onIdeaTypeChange={
-                setIdeaType
-              }
-              onSelectedResearchChange={
-                setSelectedResearchId
-              }
-              onSubmit={
-                handleIdeaSubmit
-              }
-              onStartEditing={
-                startEditingIdea
-              }
-              onCancelEditing={
-                cancelEditingIdea
-              }
-              onEditingTitleChange={
-                setEditingIdeaTitle
-              }
-              onEditingDescriptionChange={
-                setEditingIdeaDescription
-              }
-              onSaveIdea={
-                saveIdea
-              }
-              onDeleteIdea={
-                handleDeleteIdea
-              }
-              onStatusChange={
-                changeIdeaStatus
-              }
+              selectedResearchId={selectedResearchId}
+              ideasLoading={ideasLoading}
+              ideaGenerating={ideaGenerating}
+              editingIdeaId={editingIdeaId}
+              editingIdeaTitle={editingIdeaTitle}
+              editingIdeaDescription={editingIdeaDescription}
+              onIdeaPromptChange={setIdeaPrompt}
+              onIdeaTypeChange={setIdeaType}
+              onSelectedResearchChange={setSelectedResearchId}
+              onSubmit={handleIdeaSubmit}
+              onStartEditing={startEditingIdea}
+              onCancelEditing={cancelEditingIdea}
+              onEditingTitleChange={setEditingIdeaTitle}
+              onEditingDescriptionChange={setEditingIdeaDescription}
+              onSaveIdea={saveIdea}
+              onDeleteIdea={handleDeleteIdea}
+              onStatusChange={changeIdeaStatus}
             />
           )}
 
           {activeTab === "screenplays" && (
             <ScreenplaysSection
-              screenplays={
-                screenplays
-              }
+              screenplays={screenplays}
               ideas={ideas}
-              screenplayPrompt={
-                screenplayPrompt
-              }
-              selectedIdeaId={
-                selectedIdeaId
-              }
-              screenplaysLoading={
-                screenplaysLoading
-              }
-              screenplayGenerating={
-                screenplayGenerating
-              }
-
-              onScreenplayPromptChange={
-                setScreenplayPrompt
-              }
-              onSelectedIdeaChange={
-                setSelectedIdeaId
-              }
-              onDeleteScreenplay={
-                handleDeleteScreenplay
-              }
-              onSubmit={
-                handleScreenplaySubmit
-              }
-              onStatusChange={
-                changeScreenplayStatus
-              }
+              screenplayPrompt={screenplayPrompt}
+              selectedIdeaId={selectedIdeaId}
+              screenplaysLoading={screenplaysLoading}
+              screenplayGenerating={screenplayGenerating}
+              onScreenplayPromptChange={setScreenplayPrompt}
+              onSelectedIdeaChange={setSelectedIdeaId}
+              onDeleteScreenplay={handleDeleteScreenplay}
+              onSubmit={handleScreenplaySubmit}
+              onStatusChange={changeScreenplayStatus}
             />
           )}
         </div>

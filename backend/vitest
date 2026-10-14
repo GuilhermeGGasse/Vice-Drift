@@ -1,0 +1,23 @@
+import { defineConfig } from "vitest/config";
+import { loadEnv } from "vite";
+
+export default defineConfig(({ mode }) => {
+  const railwayEnv = loadEnv(mode, process.cwd(), "");
+  const databaseUrl = railwayEnv.DATABASE_URL;
+
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL não foi encontrada no ambiente.");
+  }
+
+  const url = new URL(databaseUrl);
+  url.hostname = "127.0.0.1";
+  url.port = "65478";
+
+  process.env.DATABASE_URL = url.toString();
+
+  return {
+    test: {
+      include: ["tests/orchestrate/orchestrator.live.integration.test.ts"],
+    },
+  };
+});

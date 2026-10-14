@@ -10,6 +10,7 @@ interface ResearchSectionProps {
 
   onResearchQueryChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onDeleteResearch: (id: string) => void;
 }
 
 export default function ResearchSection({
@@ -19,6 +20,7 @@ export default function ResearchSection({
   researchCreating,
   onResearchQueryChange,
   onSubmit,
+  onDeleteResearch,
 }: ResearchSectionProps) {
   return (
     <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 md:col-span-3">
@@ -83,9 +85,21 @@ export default function ResearchSection({
                   {item.query}
                 </h3>
 
-                <span className="text-xs uppercase text-zinc-500">
-                  {item.status}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs uppercase text-zinc-500">
+                    {item.status}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onDeleteResearch(item.id)
+                    }
+                    className="text-xs text-red-400 transition hover:text-red-300"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
 
               {item.result && (

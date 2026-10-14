@@ -22,7 +22,7 @@ const navigation = [
     href: "/projects",
   },
   {
-    label: "Research",
+    label: "Researchs",
     href: "/research",
   },
   {
@@ -33,6 +33,10 @@ const navigation = [
     label: "Screenplays",
     href: "/screenplays",
   },
+  /*{
+    label: "Media",
+    href: "/media",
+  },*/
 ];
 
 export default function Sidebar() {
@@ -45,8 +49,6 @@ export default function Sidebar() {
     logout();
     router.replace("/login");
   }
-
-
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 border-r border-zinc-800 bg-zinc-950 px-4 py-6">
@@ -83,6 +85,7 @@ export default function Sidebar() {
             </Link>
           );
         })}
+  
       </nav>
 
       <div className="absolute bottom-6 left-4 right-4 border-t border-zinc-800 pt-4">

@@ -24,7 +24,8 @@ export default function AppLayout({
   } = useAuth();
 
   const isPublicRoute =
-    pathname === "/login";
+    pathname === "/login" ||
+    pathname === "/register";
 
   useEffect(() => {
     if (
