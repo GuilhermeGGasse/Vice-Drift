@@ -23,17 +23,21 @@ export function buildServer() {
   });
 
   fastify.register(cors, {
-    origin: [
-      "http://localhost:3000",
-      "https://overflowing-fulfillment-production-d48b.up.railway.app",
-    ],
-    methods: [
-      "GET",
-      "POST",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
+    origin: (origin, callback) => {
+      const allowedOrigins = [
+        "http://localhost:3000",
+        "https://overflowing-fulfillment-production-d48b.up.railway.app",
+        "https://app.vicedrift.com",
+      ];
+
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Origin not allowed by CORS"), false);
+      }
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   });
 
   fastify.register(jwt, {
