@@ -20,9 +20,9 @@ const isSimulationEnabled =
 
 const usageService = isSimulationEnabled
   ? createUsageService({
-      getNetMonthlyRevenueUsd: async () =>
-        SIMULATED_NET_MONTHLY_REVENUE_USD,
-    })
+    getNetMonthlyRevenueUsd: async () =>
+      SIMULATED_NET_MONTHLY_REVENUE_USD,
+  })
   : null;
 
 export class AiUsageBudgetExceededError extends Error {
@@ -31,6 +31,14 @@ export class AiUsageBudgetExceededError extends Error {
   constructor() {
     super("Monthly AI usage budget exceeded.");
     this.name = "AiUsageBudgetExceededError";
+  }
+}
+export class AiUsageWindowLimitExceededError extends Error {
+  readonly code = "AI_USAGE_WINDOW_LIMIT_EXCEEDED";
+
+  constructor() {
+    super("AI usage limit for the rolling six-hour window exceeded.");
+    this.name = "AiUsageWindowLimitExceededError";
   }
 }
 
@@ -70,9 +78,9 @@ function estimateCostUsd(
   const estimatedCost =
     (
       estimatedInputTokens *
-        MODEL_PRICING.inputPerMillionTokens +
+      MODEL_PRICING.inputPerMillionTokens +
       maxOutputTokens *
-        MODEL_PRICING.outputPerMillionTokens
+      MODEL_PRICING.outputPerMillionTokens
     ) / 1_000_000;
 
   // Additional margin for uncertainty in the input-token estimate.
@@ -110,11 +118,11 @@ export function calculateOpenAiActualCostUsd(
 
   return (
     uncachedInputTokens *
-      MODEL_PRICING.inputPerMillionTokens +
+    MODEL_PRICING.inputPerMillionTokens +
     cachedInputTokens *
-      MODEL_PRICING.cachedInputPerMillionTokens +
+    MODEL_PRICING.cachedInputPerMillionTokens +
     outputTokens *
-      MODEL_PRICING.outputPerMillionTokens
+    MODEL_PRICING.outputPerMillionTokens
   ) / 1_000_000;
 }
 
@@ -144,6 +152,10 @@ export async function reserveOpenAiUsage(
   if (result.status === "budget_exceeded") {
     throw new AiUsageBudgetExceededError();
   }
+
+  if (result.status === "rolling_window_limit_exceeded") {
+  throw new AiUsageWindowLimitExceededError();
+}
 
   return result.reservation;
 }
@@ -240,6 +252,10 @@ export async function reserveOpenAiEmbeddingUsage(
 
   if (result.status === "budget_exceeded") {
     throw new AiUsageBudgetExceededError();
+  }
+
+  if (result.status === "rolling_window_limit_exceeded") {
+    throw new AiUsageWindowLimitExceededError();
   }
 
   return result.reservation;

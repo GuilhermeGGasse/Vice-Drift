@@ -144,8 +144,8 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
     estimatedCostUsd: number,
     monthlyBudgetUsd = 1,
     operationType = "repository_test",
-  ): Promise<UsageReservation | null> {
-    return reserveAiUsageBudget({
+  ) {
+    const result = await reserveAiUsageBudget({
       userId: testUserId!,
       estimatedCostUsd,
       monthlyBudgetUsd,
@@ -153,6 +153,8 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
       metadata: { source: "usage.repository.test.ts" },
       now: testPeriodNow,
     });
+
+    return result.status === "reserved" ? result.reservation : null;
   }
 
   it("returns the user's current-period snapshot with zero usage before the first reservation", async () => {

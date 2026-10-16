@@ -1,9 +1,10 @@
+
 /**
  * Internal financial policy for AI usage by subscription plan.
  *
  * The AI budget is calculated from the user's actual net monthly revenue,
- * not from the reference plan price below. The reference price is metadata
- * for documentation and must not be used as a substitute for billing data.
+ * not from the reference plan price below. Reference prices are informational
+ * and must not be used as a substitute for billing data.
  */
 
 export interface PlanLimitConfig {
@@ -18,8 +19,12 @@ export const PLAN_LIMITS = {
     referenceMonthlyPriceUsd: 0,
     aiBudgetPercentage: 0.2,
   },
-  basic: {
+  starter: {
     referenceMonthlyPriceUsd: 12,
+    aiBudgetPercentage: 0.2,
+  },
+  pro: {
+    referenceMonthlyPriceUsd: 29,
     aiBudgetPercentage: 0.2,
   },
 } as const satisfies Record<string, PlanLimitConfig>;

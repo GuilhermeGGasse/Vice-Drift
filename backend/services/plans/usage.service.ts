@@ -39,15 +39,20 @@ export interface UserAiUsageSummary extends UserMonthlyUsageSnapshot {
 
 export type ReserveAiUsageResult =
   | {
-      status: "reserved";
-      reservation: UsageReservation;
-      monthlyBudgetUsd: number;
-    }
+    status: "reserved";
+    reservation: UsageReservation;
+    monthlyBudgetUsd: number;
+  }
   | {
-      status: "budget_exceeded";
-      monthlyBudgetUsd: number;
-      estimatedCostUsd: number;
-    }
+    status: "budget_exceeded";
+    monthlyBudgetUsd: number;
+    estimatedCostUsd: number;
+  }
+  | {
+    status: "rolling_window_limit_exceeded";
+    windowLimitUsd: number;
+    estimatedCostUsd: number;
+  }
   | { status: "user_not_found" };
 
 export interface ReserveAiUsageInput {
@@ -147,10 +152,11 @@ export function createUsageService(options: CreateUsageServiceOptions) {
         now,
       });
 
-      // The repository repeats the balance check transactionally to protect
-      // against concurrent requests. A null result means the reservation lost
-      // that race or the account ceased to exist.
-      if (!reservation) {
+      if (reservation.status === "user_not_found") {
+        return { status: "user_not_found" };
+      }
+
+      if (reservation.status === "monthly_budget_exceeded") {
         return {
           status: "budget_exceeded",
           monthlyBudgetUsd,
@@ -158,9 +164,17 @@ export function createUsageService(options: CreateUsageServiceOptions) {
         };
       }
 
+      if (reservation.status === "rolling_window_limit_exceeded") {
+        return {
+          status: "rolling_window_limit_exceeded",
+          windowLimitUsd: 0.02,
+          estimatedCostUsd: input.estimatedCostUsd,
+        };
+      }
+
       return {
         status: "reserved",
-        reservation,
+        reservation: reservation.reservation,
         monthlyBudgetUsd,
       };
     },

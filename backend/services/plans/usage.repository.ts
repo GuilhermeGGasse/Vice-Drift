@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { Pool } from "pg";
+//import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 
 import { env } from "../../src/config/env.js";
 
@@ -76,6 +77,12 @@ export interface UsageReservation {
   periodStart: string;
   reservedCostUsd: number;
 }
+//alteração para controle por bloco de 6 horas
+export type ReserveAiUsageBudgetResult =
+  | { status: "reserved"; reservation: UsageReservation }
+  | { status: "monthly_budget_exceeded" }
+  | { status: "rolling_window_limit_exceeded" }
+  | { status: "user_not_found" };
 
 export interface ReserveAiUsageBudgetInput {
   userId: string;
@@ -221,9 +228,46 @@ export async function getUserMonthlyUsage(
  * Returns null if the user is missing or the budget would be exceeded.
  * The reservation ID makes settlement/release idempotent and auditable.
  */
+//alterações para o controle de 6 horas de uso
+const ROLLING_AI_USAGE_WINDOW_LIMIT_USD = 0.02;
+const ROLLING_AI_USAGE_WINDOW_HOURS = 6;
+
+async function getRollingWindowUsageUsd(
+  client: PoolClient,
+  userId: string,
+  now: Date,
+): Promise<number> {
+  const result = await client.query<{ used_cost_usd: string }>(
+    `
+      SELECT COALESCE(
+        SUM(
+          CASE
+            WHEN status = 'settled' THEN actual_cost_usd
+            WHEN status = 'pending' THEN reserved_cost_usd
+            ELSE 0
+          END
+        ),
+        0
+      )::text AS used_cost_usd
+      FROM user_ai_usage_events
+      WHERE user_id = $1::bigint
+        AND created_at > $2::timestamptz
+        AND created_at <= $3::timestamptz
+        AND status IN ('pending', 'settled')
+    `,
+    [
+      userId,
+      new Date(now.getTime() - ROLLING_AI_USAGE_WINDOW_HOURS * 60 * 60 * 1000),
+      now,
+    ],
+  );
+
+  return Number(result.rows[0]?.used_cost_usd ?? "0");
+}
+
 export async function reserveAiUsageBudget(
   input: ReserveAiUsageBudgetInput,
-): Promise<UsageReservation | null> {
+): Promise<ReserveAiUsageBudgetResult> {
   assertUserId(input.userId);
   assertNonNegativeFinite(input.estimatedCostUsd, "estimatedCostUsd");
   assertNonNegativeFinite(input.monthlyBudgetUsd, "monthlyBudgetUsd");
@@ -239,7 +283,8 @@ export async function reserveAiUsageBudget(
     input.monthlyBudgetUsd <= 0 ||
     input.estimatedCostUsd > input.monthlyBudgetUsd
   ) {
-    return null;
+    //return null;
+    return { status: "monthly_budget_exceeded" };
   }
 
   const periodStart = getUtcMonthStart(input.now ?? new Date());
@@ -248,6 +293,20 @@ export async function reserveAiUsageBudget(
 
   try {
     await client.query("BEGIN");
+
+    // Serialize reservations per user, including across monthly boundaries.
+
+    //alterações para o controle de 6 horas de uso
+    await client.query(
+      `
+    SELECT id
+    FROM users
+    WHERE id = $1::bigint
+    FOR UPDATE
+  `,
+      [input.userId],
+    );
+    //
 
     // Upsert first to lock/create the monthly row and persist the latest budget.
     // The row lock serializes concurrent reservations for the same user/month.
@@ -272,8 +331,26 @@ export async function reserveAiUsageBudget(
 
     if (!monthlyRow.rows.length) {
       await client.query("ROLLBACK");
-      return null;
+      return { status: "user_not_found" };
     }
+
+    //alterações para o controle de 6 horas de uso
+    const windowNow = input.now ?? new Date();
+
+    const rollingWindowUsageUsd = await getRollingWindowUsageUsd(
+      client,
+      input.userId,
+      windowNow,
+    );
+
+    if (
+      rollingWindowUsageUsd + input.estimatedCostUsd >
+      ROLLING_AI_USAGE_WINDOW_LIMIT_USD
+    ) {
+      await client.query("COMMIT");
+      return { status: "rolling_window_limit_exceeded" };
+    }
+    //
 
     // This conditional update is the authoritative budget check.
     const reservationResult = await client.query<{ user_id: string | number }>(
@@ -292,29 +369,31 @@ export async function reserveAiUsageBudget(
 
     if (!reservationResult.rows.length) {
       await client.query("COMMIT");
-      return null;
+      return { status: "monthly_budget_exceeded" };
     }
 
     await client.query(
       `
         INSERT INTO user_ai_usage_events (
-          id,
-          user_id,
-          period_start,
-          operation_type,
-          status,
-          reserved_cost_usd,
-          metadata
-        )
-        VALUES (
-          $1::uuid,
-          $2::bigint,
-          $3::date,
-          $4,
-          'pending',
-          $5::numeric,
-          $6::jsonb
-        )
+  id,
+  user_id,
+  period_start,
+  operation_type,
+  status,
+  reserved_cost_usd,
+  metadata,
+  created_at
+)
+VALUES (
+  $1::uuid,
+  $2::bigint,
+  $3::date,
+  $4,
+  'pending',
+  $5::numeric,
+  $6::jsonb,
+  $7::timestamptz
+)
       `,
       [
         reservationId,
@@ -323,16 +402,21 @@ export async function reserveAiUsageBudget(
         operationType,
         input.estimatedCostUsd,
         JSON.stringify(input.metadata ?? {}),
+
+        windowNow,
       ],
     );
 
     await client.query("COMMIT");
 
     return {
-      reservationId,
-      userId: input.userId,
-      periodStart,
-      reservedCostUsd: input.estimatedCostUsd,
+      status: "reserved",
+      reservation: {
+        reservationId,
+        userId: input.userId,
+        periodStart,
+        reservedCostUsd: input.estimatedCostUsd,
+      },
     };
   } catch (error) {
     await client.query("ROLLBACK");

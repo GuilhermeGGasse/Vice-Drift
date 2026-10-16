@@ -14,6 +14,11 @@ import {
   OutOfDomainError,
 } from "../../orchestrate/errors/domain.errors.js";
 
+import {
+  AiUsageBudgetExceededError,
+  AiUsageWindowLimitExceededError,
+} from "../../services/plans/usage.runtime.js";
+
 interface CreateResearchBody {
   projectId: string;
   query: string;
@@ -99,6 +104,20 @@ export async function researchRoutes(
           .send(research);
       } catch (error) {
         request.log.error(error);
+
+        if (error instanceof AiUsageWindowLimitExceededError) {
+          return reply.status(429).send({
+            code: error.code,
+            error: "AI usage limit reached for the last six hours. Please try again later.",
+          });
+        }
+
+        if (error instanceof AiUsageBudgetExceededError) {
+          return reply.status(429).send({
+            code: error.code,
+            error: "Monthly AI usage budget exceeded.",
+          });
+        }
 
         if (
           error instanceof OutOfDomainError ||

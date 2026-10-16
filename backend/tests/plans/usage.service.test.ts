@@ -20,7 +20,7 @@ const fixedNow = new Date("2026-10-11T12:00:00.000Z");
 
 const snapshot: UserMonthlyUsageSnapshot = {
   userId: "42",
-  planType: "basic",
+  planType: "starter",
   periodStart: "2026-10-01",
   monthlyRequestsCount: 3,
   monthlyBudgetUsd: 0,
@@ -66,7 +66,7 @@ describe("usage.service", () => {
     });
     expect(getNetMonthlyRevenueUsd).toHaveBeenCalledWith({
       userId: "42",
-      planType: "basic",
+      planType: "starter",
       periodStart: "2026-10-01",
     });
     expect(getUserMonthlyUsage).toHaveBeenCalledWith("42", fixedNow);
@@ -82,7 +82,10 @@ describe("usage.service", () => {
 
   it("reserves budget using the simulated revenue-derived monthly budget", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(snapshot);
-    vi.mocked(reserveAiUsageBudget).mockResolvedValue(reservation);
+    vi.mocked(reserveAiUsageBudget).mockResolvedValue({
+      status: "reserved",
+      reservation,
+    });
     const { service } = createService(12);
 
     const result = await service.reserve({
@@ -131,7 +134,9 @@ describe("usage.service", () => {
 
   it("reports budget exceeded if the repository rejects a reservation after a concurrent change", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(snapshot);
-    vi.mocked(reserveAiUsageBudget).mockResolvedValue(null);
+    vi.mocked(reserveAiUsageBudget).mockResolvedValue({
+      status: "monthly_budget_exceeded",
+    });
     const { service } = createService(12);
 
     const result = await service.reserve({

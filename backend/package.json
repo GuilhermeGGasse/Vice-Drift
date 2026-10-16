@@ -29,7 +29,8 @@
     "test:activity": "vitest run tests/activity",
     "test:media": "vitest run tests/media",
     "test:plans": "vitest run tests/plans",
-    "test:orchestrate": "vitest run tests/orchestrate"
+    "test:orchestrate": "vitest run tests/orchestrate",
+    "test:stripe":"vitest run tests/stripe"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
@@ -44,8 +45,10 @@
     "fastify": "^5.12.1",
     "openai": "^7.8.0",
     "pg": "^8.16.3",
+    "resend": "^6.33.0",
     "rss-parser": "^3.13.0",
     "sharp": "^0.35.5",
+    "stripe": "^23.0.0",
     "tiktoken": "^1.0.22"
   },
   "devDependencies": {
