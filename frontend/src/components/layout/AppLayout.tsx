@@ -25,7 +25,9 @@ export default function AppLayout({
 
   const isPublicRoute =
     pathname === "/login" ||
-    pathname === "/register";
+    pathname === "/register" ||
+    pathname === "/checkout/success" ||
+    pathname === "/checkout/cancel";
 
   useEffect(() => {
     if (
@@ -67,7 +69,7 @@ export default function AppLayout({
       <Sidebar />
 
       <div className="ml-64 min-h-screen">
-        <Header />
+        <Header >
 
         <div>
           {children}
