@@ -69,7 +69,7 @@ export default function AppLayout({
       <Sidebar />
 
       <div className="ml-64 min-h-screen">
-        <Header >
+        <Header />
 
         <div>
           {children}
