@@ -8,6 +8,11 @@ import {
   registerUser,
 } from "./auth.service.js";
 
+import {
+  requestPasswordReset,
+  resetPassword,
+} from "./password-reset.service.js";
+
 interface RegisterBody {
   email: string;
   password: string;
@@ -17,6 +22,15 @@ interface RegisterBody {
 interface LoginBody {
   email: string;
   password: string;
+}
+
+interface ForgotPasswordBody {
+  email: string;
+}
+
+interface ResetPasswordBody {
+  token: string;
+  newPassword: string;
 }
 
 export async function authRoutes(
@@ -123,6 +137,81 @@ export async function authRoutes(
       }
     }
   );
+
+  
+  fastify.post<{ Body: ForgotPasswordBody }>(
+    "/auth/forgot-password",
+    async (request, reply) => {
+      const email = request.body?.email;
+
+      if (typeof email !== "string" || !email.trim()) {
+        return reply.status(400).send({
+          error: "Email is required.",
+        });
+      }
+
+      try {
+        await requestPasswordReset(email);
+
+        return reply.status(200).send({
+          message:
+            "If an account exists for this email, password reset instructions will be sent.",
+        });
+      } catch (error) {
+        request.log.error(error);
+
+        return reply.status(500).send({
+          error: "Failed to request password reset.",
+        });
+      }
+    },
+  );
+
+  fastify.post<{ Body: ResetPasswordBody }>(
+    "/auth/reset-password",
+    async (request, reply) => {
+      const token = request.body?.token;
+      const newPassword = request.body?.newPassword;
+
+      if (
+        typeof token !== "string" ||
+        !token.trim() ||
+        typeof newPassword !== "string" ||
+        !newPassword
+      ) {
+        return reply.status(400).send({
+          error: "Token and new password are required.",
+        });
+      }
+
+      if (newPassword.length < 8) {
+        return reply.status(400).send({
+          error: "Password must have at least 8 characters.",
+        });
+      }
+
+      try {
+        const success = await resetPassword(token, newPassword);
+
+        if (!success) {
+          return reply.status(400).send({
+            error: "Invalid or expired password reset token.",
+          });
+        }
+
+        return reply.status(200).send({
+          message: "Password has been reset successfully.",
+        });
+      } catch (error) {
+        request.log.error(error);
+
+        return reply.status(500).send({
+          error: "Failed to reset password.",
+        });
+      }
+    },
+  );
+
   fastify.get(
     "/auth/me",
     {
