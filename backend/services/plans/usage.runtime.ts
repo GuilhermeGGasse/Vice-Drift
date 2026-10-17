@@ -73,6 +73,15 @@ export class AiUsageWindowLimitExceededError extends Error {
   }
 }
 
+export class AiUsagePlanRequiredError extends Error {
+  readonly code = "AI_USAGE_PLAN_REQUIRED";
+
+  constructor() {
+    super("An active subscription is required to use AI features.");
+    this.name = "AiUsagePlanRequiredError";
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Geração de texto
 // ---------------------------------------------------------------------------
@@ -199,6 +208,9 @@ export async function reserveOpenAiUsage(
   }
 
   if (result.status === "budget_exceeded") {
+    if (result.monthlyBudgetUsd <= 0) {
+      throw new AiUsagePlanRequiredError();
+    }
     throw new AiUsageBudgetExceededError();
   }
 
@@ -316,6 +328,9 @@ export async function reserveOpenAiEmbeddingUsage(
   }
 
   if (result.status === "budget_exceeded") {
+    if (result.monthlyBudgetUsd <= 0) {
+      throw new AiUsagePlanRequiredError();
+    }
     throw new AiUsageBudgetExceededError();
   }
 

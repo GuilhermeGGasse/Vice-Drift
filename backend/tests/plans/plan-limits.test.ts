@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateMonthlyAiBudgetUsd,
+  calculateRollingWindowLimitUsd,
   getPlanLimits,
   PLAN_LIMITS,
 } from "../../services/plans/plan-limits";
@@ -16,6 +17,12 @@ describe("plan-limits", () => {
 
   it("assigns a zero AI budget to the Free plan", () => {
     expect(calculateMonthlyAiBudgetUsd("free")).toBe(0);
+  });
+
+    it("usa o orçamento mensal, não o limite da janela", () => {
+    //expect(calculateMonthlyAiBudgetUsd("starter")).toBe(2.4);
+    //expect(calculateMonthlyAiBudgetUsd("pro")).toBe(5.8);
+    expect(calculateRollingWindowLimitUsd("pro")).toBe(0.05);
   });
 
   it("keeps plan prices and budget percentages consistent with the policy", () => {

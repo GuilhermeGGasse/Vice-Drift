@@ -60,5 +60,5 @@ export function getPlanLimits(planType: string): PlanLimitConfig {
  * Returns the monthly AI budget in USD based on the plan's gross reference price.
  */
 export function calculateMonthlyAiBudgetUsd(planType: string): number {
-  return getPlanLimits(planType).rollingWindowLimitUsd;
+  return getPlanLimits(planType).monthlyAiBudgetUsd;
 }
