@@ -1,4 +1,7 @@
-import { calculateMonthlyAiBudgetUsd } from "./plan-limits.js";
+import {
+  calculateMonthlyAiBudgetUsd,
+  calculateRollingWindowLimitUsd,
+} from "./plan-limits.js";
 import {
   getUserMonthlyUsage,
   releaseAiUsageReservation,
@@ -7,31 +10,16 @@ import {
   type SettledAiUsageDetails,
   type UsageReservation,
   type UserMonthlyUsageSnapshot,
+  reapStaleAiUsageReservations
 } from "./usage.repository.js";
 
-export interface NetMonthlyRevenueContext {
-  userId: string;
-  planType: string;
-  periodStart: string;
-}
-
-/**
- * Supplies trusted billing data for the user's current usage month.
- * Implement this with the billing/subscription source; never accept revenue
- * supplied by the frontend or by an untrusted request body.
- */
-export type NetMonthlyRevenueProvider = (
-  context: NetMonthlyRevenueContext,
-) => Promise<number>;
-
 export interface CreateUsageServiceOptions {
-  getNetMonthlyRevenueUsd: NetMonthlyRevenueProvider;
   /** Injectable clock for deterministic tests. Defaults to the system clock. */
   now?: () => Date;
 }
 
 export interface UserAiUsageSummary extends UserMonthlyUsageSnapshot {
-  /** Budget derived from trusted net revenue and the user's current plan. */
+  /** Monthly budget defined by the user's subscription plan. */
   monthlyBudgetUsd: number;
   /** Budget remaining after completed usage and in-flight reservations. */
   remainingBudgetUsd: number;
@@ -65,42 +53,26 @@ export interface ReserveAiUsageInput {
 /**
  * Creates the application-level service for AI budget accounting.
  *
- * The revenue provider is required deliberately: until billing integration is
- * connected, the service must not guess that a plan's list price equals the
- * net revenue actually received.
+ * The monthly AI budget is determined by the user's plan configuration.
+ * Revenue data is not required to calculate the budget.
  */
-export function createUsageService(options: CreateUsageServiceOptions) {
-  if (typeof options.getNetMonthlyRevenueUsd !== "function") {
-    throw new Error("A trusted net monthly revenue provider is required.");
-  }
-
+export function createUsageService(options: CreateUsageServiceOptions = {}) {
   const getNow = options.now ?? (() => new Date());
 
-  async function calculateBudget(
-    snapshot: UserMonthlyUsageSnapshot,
-  ): Promise<number> {
-    const netMonthlyRevenueUsd = await options.getNetMonthlyRevenueUsd({
-      userId: snapshot.userId,
-      planType: snapshot.planType,
-      periodStart: snapshot.periodStart,
-    });
-
-    return calculateMonthlyAiBudgetUsd(
-      snapshot.planType,
-      netMonthlyRevenueUsd,
-    );
+  function calculateBudget(snapshot: UserMonthlyUsageSnapshot): number {
+    return calculateMonthlyAiBudgetUsd(snapshot.planType);
   }
 
   return {
     /**
-     * Returns the user's usage and calculated budget for the current UTC month.
+     * Returns the user's usage and budget for the current UTC month.
      * Returns null if the user does not exist.
      */
     async getSummary(userId: string): Promise<UserAiUsageSummary | null> {
       const snapshot = await getUserMonthlyUsage(userId, getNow());
       if (!snapshot) return null;
 
-      const monthlyBudgetUsd = await calculateBudget(snapshot);
+      const monthlyBudgetUsd = calculateBudget(snapshot);
       const remainingBudgetUsd = Math.max(
         0,
         monthlyBudgetUsd - snapshot.actualCostUsd - snapshot.reservedCostUsd,
@@ -114,15 +86,16 @@ export function createUsageService(options: CreateUsageServiceOptions) {
     },
 
     /**
-     * Calculates the budget from trusted billing data and atomically reserves
-     * the estimated cost before the caller starts the AI operation.
+     * Calculates the plan's budget and atomically reserves the estimated cost
+     * before the caller starts the AI operation.
      */
     async reserve(input: ReserveAiUsageInput): Promise<ReserveAiUsageResult> {
       const now = getNow();
       const snapshot = await getUserMonthlyUsage(input.userId, now);
       if (!snapshot) return { status: "user_not_found" };
 
-      const monthlyBudgetUsd = await calculateBudget(snapshot);
+      const monthlyBudgetUsd = calculateBudget(snapshot);
+      const windowLimitUsd = calculateRollingWindowLimitUsd(snapshot.planType);
       const remainingBudgetUsd = Math.max(
         0,
         monthlyBudgetUsd - snapshot.actualCostUsd - snapshot.reservedCostUsd,
@@ -150,6 +123,7 @@ export function createUsageService(options: CreateUsageServiceOptions) {
         operationType: input.operationType,
         metadata: input.metadata,
         now,
+        rollingWindowLimitUsd: windowLimitUsd,
       });
 
       if (reservation.status === "user_not_found") {
@@ -167,7 +141,8 @@ export function createUsageService(options: CreateUsageServiceOptions) {
       if (reservation.status === "rolling_window_limit_exceeded") {
         return {
           status: "rolling_window_limit_exceeded",
-          windowLimitUsd: 0.02,
+          //windowLimitUsd: 0.02,
+          windowLimitUsd,
           estimatedCostUsd: input.estimatedCostUsd,
         };
       }
@@ -191,6 +166,11 @@ export function createUsageService(options: CreateUsageServiceOptions) {
     /** Release a reservation if the AI operation fails before billable usage. */
     async release(reservation: UsageReservation): Promise<void> {
       await releaseAiUsageReservation(reservation);
+    },
+
+    /** Liquida pela estimativa reservas pendentes além do prazo. */
+    async reapStale(olderThanMinutes: number): Promise<number> {
+      return reapStaleAiUsageReservations(olderThanMinutes);
     },
   };
 }

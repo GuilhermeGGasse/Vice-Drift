@@ -18,6 +18,7 @@ const MAX_OUTPUT_TOKENS = 4000;
 
 const openai = new OpenAI({
   apiKey: env.OPENAI_API_KEY,
+  timeout: 60_000,
 });
 
 export async function generateText(
@@ -30,13 +31,15 @@ export async function generateText(
     .filter(Boolean)
     .join("\n\n");
 
-  // In development simulation mode, reserve budget before calling OpenAI.
-  // Outside that mode, the runtime returns null and accounting stays inactive.
+  /*Reserva o orçamento antes de chamar a OpenAI; retorna null apenas 
+  se a contabilização estiver desligada explicitamente 
+  (apenas desenvolvimento)*/
   const reservation = await reserveOpenAiUsage({
     userId: request.userId,
     inputText,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     operationType: "text_generation",
+    model: MODEL
   });
 
   let response;
@@ -64,30 +67,39 @@ export async function generateText(
     throw error;
   }
 
-  // If usage is missing, do not release the reservation: the provider may
-  // have incurred a cost, so leave it pending for reconciliation.
-  if (!response.usage) {
-    throw new Error(
-      "OpenAI response did not include usage data; the AI usage reservation remains pending."
-    );
-  }
-
   if (reservation) {
-    await settleOpenAiUsage(
-      reservation,
-      {
-        inputTokens: response.usage.input_tokens,
-        outputTokens: response.usage.output_tokens,
-        cachedInputTokens:
-          response.usage.input_tokens_details?.cached_tokens ?? 0,
-      },
-      {
-        modelName: response.model,
-        metadata: {
-          operationType: "text_generation",
-        },
+    if (!response.usage) {
+      // A resposta já foi paga e o usuário deve recebê-la. A reserva fica
+      // pendente e o reaper a liquida pela estimativa.
+      console.error(
+        "OpenAI response did not include usage data; reservation left pending for the reaper.",
+        { reservationId: reservation.reservationId },
+      );
+    } else {
+      try {
+        await settleOpenAiUsage(
+          reservation,
+          {
+            inputTokens: response.usage.input_tokens,
+            outputTokens: response.usage.output_tokens,
+            cachedInputTokens:
+              response.usage.input_tokens_details?.cached_tokens ?? 0,
+          },
+          {
+            modelName: response.model,
+            metadata: {
+              operationType: "text_generation",
+            },
+          },
+        );
+      } catch (settleError) {
+        // A falha de contabilização não pode derrubar uma resposta já paga.
+        console.error(
+          "Failed to settle AI usage; reservation left pending for the reaper:",
+          { reservationId: reservation.reservationId, settleError },
+        );
       }
-    );
+    }
   }
 
   return {

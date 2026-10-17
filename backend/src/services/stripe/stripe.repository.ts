@@ -29,6 +29,7 @@ export interface StripeSubscriptionSnapshot {
     currentPeriodEnd: number | null;
     cancelAtPeriodEnd: boolean;
     canceledAt: number | null;
+    billingCycleAnchor: number | null;
 }
 
 export interface StripeWebhookEventInput {
@@ -228,11 +229,16 @@ export async function processStripeWebhookEvent(
                 `
           UPDATE users
           SET plan_type = $2,
+              billing_anchor_at = COALESCE($3::timestamptz, billing_anchor_at),
               updated_at = NOW()
           WHERE id = $1::bigint
           RETURNING id
         `,
-                [String(updatedSubscription.user_id), nextPlan],
+                [
+                    String(updatedSubscription.user_id),
+                    nextPlan,
+                    unixSecondsToDate(snapshot.billingCycleAnchor),
+                ],
             );
 
             if (userResult.rowCount !== 1) {

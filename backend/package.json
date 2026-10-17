@@ -28,7 +28,7 @@
     "test:screenplays": "vitest run tests/screenplays",
     "test:activity": "vitest run tests/activity",
     "test:media": "vitest run tests/media",
-    "test:plans": "vitest run tests/plans",
+    "test:plans": "vitest run tests/plans --fileParallelism=false",
     "test:orchestrate": "vitest run tests/orchestrate",
     "test:stripe":"vitest run tests/stripe"
   },

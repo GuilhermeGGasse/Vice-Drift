@@ -1,33 +1,46 @@
-
 /**
  * Internal financial policy for AI usage by subscription plan.
  *
- * The AI budget is calculated from the user's actual net monthly revenue,
- * not from the reference plan price below. Reference prices are informational
- * and must not be used as a substitute for billing data.
+ * The monthly AI budget is 20% of the plan's gross reference price.
+ * Stripe fees, taxes, and other expenses are not deducted before
+ * calculating this budget.
  */
 
 export interface PlanLimitConfig {
-  /** Reference list price in USD; informational only. */
+  /** Gross monthly reference price in USD. */
   readonly referenceMonthlyPriceUsd: number;
-  /** Share of actual net monthly revenue allocated to AI usage (0 to 1). */
+  /** Share of gross reference price allocated to AI usage (0 to 1). */
   readonly aiBudgetPercentage: number;
+  /** Monthly AI budget in USD. */
+  readonly monthlyAiBudgetUsd: number;
+
+  readonly rollingWindowLimitUsd: number;
 }
 
 export const PLAN_LIMITS = {
   free: {
     referenceMonthlyPriceUsd: 0,
     aiBudgetPercentage: 0.2,
+    monthlyAiBudgetUsd: 0,
+    rollingWindowLimitUsd: 0
   },
   starter: {
     referenceMonthlyPriceUsd: 12,
     aiBudgetPercentage: 0.2,
+    monthlyAiBudgetUsd: 2.4,
+    rollingWindowLimitUsd: 0.02
   },
   pro: {
     referenceMonthlyPriceUsd: 29,
     aiBudgetPercentage: 0.2,
+    monthlyAiBudgetUsd: 5.8,
+    rollingWindowLimitUsd: 0.05
   },
 } as const satisfies Record<string, PlanLimitConfig>;
+
+export function calculateRollingWindowLimitUsd(planType: string): number {
+  return getPlanLimits(planType).rollingWindowLimitUsd;
+}
 
 export type PlanType = keyof typeof PLAN_LIMITS;
 
@@ -44,23 +57,8 @@ export function getPlanLimits(planType: string): PlanLimitConfig {
 }
 
 /**
- * Calculates the monthly AI budget in USD using actual net revenue received
- * for this user during the billing period.
- *
- * Keep costs and budgets in USD consistently. The result is rounded to four
- * decimal places so small token costs are not rounded away to whole cents.
- * A free user with zero net revenue receives a zero budget under this policy.
+ * Returns the monthly AI budget in USD based on the plan's gross reference price.
  */
-export function calculateMonthlyAiBudgetUsd(
-  planType: string,
-  netMonthlyRevenueUsd: number,
-): number {
-  if (!Number.isFinite(netMonthlyRevenueUsd) || netMonthlyRevenueUsd < 0) {
-    throw new Error("Net monthly revenue must be a finite, non-negative number.");
-  }
-
-  const planLimits = getPlanLimits(planType);
-  const budget = netMonthlyRevenueUsd * planLimits.aiBudgetPercentage;
-
-  return Math.round((budget + Number.EPSILON) * 10_000) / 10_000;
+export function calculateMonthlyAiBudgetUsd(planType: string): number {
+  return getPlanLimits(planType).rollingWindowLimitUsd;
 }

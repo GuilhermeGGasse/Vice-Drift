@@ -88,7 +88,7 @@ function getSubscriptionSnapshot(
             ? subscription.customer
             : subscription.customer.id;
 
-    return {
+        return {
         userId: subscription.metadata?.userId || null,
         customerId,
         subscriptionId: subscription.id,
@@ -96,6 +96,7 @@ function getSubscriptionSnapshot(
         status,
         currentPeriodStart,
         currentPeriodEnd,
+        billingCycleAnchor: subscription.billing_cycle_anchor ?? null, // novo (segundos Unix)
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
         canceledAt: subscription.canceled_at ?? null,
     };

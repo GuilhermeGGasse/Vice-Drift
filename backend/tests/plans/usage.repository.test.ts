@@ -172,18 +172,18 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
   });
 
   it("creates a pending reservation and increases reserved cost atomically", async () => {
-    const reservation = await reserve(0.25, 1, "chat");
+    const reservation = await reserve(0.01, 1, "chat");
 
     expect(reservation).not.toBeNull();
     expect(reservation).toMatchObject({
       userId: testUserId,
       periodStart: testPeriodStart,
-      reservedCostUsd: 0.25,
+      reservedCostUsd: 0.01,
     });
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
     expect(snapshot?.monthlyBudgetUsd).toBe(1);
-    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.25, 8);
+    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.01, 8);
 
     const event = await testPool.query(
       `SELECT status, operation_type FROM user_ai_usage_events WHERE id = $1::uuid`,
@@ -193,21 +193,21 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
   });
 
   it("rejects a reservation that would exceed the monthly budget", async () => {
-    const first = await reserve(0.75, 1);
+    const first = await reserve(0.012, 0.015);
     expect(first).not.toBeNull();
 
-    const second = await reserve(0.3, 1);
+    const second = await reserve(0.005, 0.015);
     expect(second).toBeNull();
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.75, 8);
+    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.012, 8);
   });
 
   it("settles a reservation and records actual cost, model, and token counts", async () => {
-    const reservation = await reserve(0.4, 1, "idea_generation");
+    const reservation = await reserve(0.01, 1, "idea_generation");
     expect(reservation).not.toBeNull();
 
-    await settleAiUsageReservation(reservation!, 0.31, {
+    await settleAiUsageReservation(reservation!, 0.008, {
       modelName: "test-model",
       inputTokens: 120,
       outputTokens: 45,
@@ -216,7 +216,7 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
     });
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.actualCostUsd).toBeCloseTo(0.31, 8);
+    expect(snapshot?.actualCostUsd).toBeCloseTo(0.008, 8);
     expect(snapshot?.reservedCostUsd).toBe(0);
     expect(snapshot?.monthlyRequestsCount).toBe(1);
 
@@ -230,7 +230,7 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
     );
     expect(event.rows[0]).toMatchObject({
       status: "settled",
-      actual_cost_usd: "0.31000000",
+      actual_cost_usd: "0.00800000",
       model_name: "test-model",
       input_tokens: 120,
       output_tokens: 45,
@@ -239,10 +239,10 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
   });
 
   it("counts a user request only once when multiple internal AI operations are settled", async () => {
-    const domainReservation = await reserve(0.1, 1, "domain_validation");
-    const generationReservation = await reserve(0.1, 1, "text_generation");
-    const firstEmbeddingReservation = await reserve(0.01, 1, "rag_embedding");
-    const secondEmbeddingReservation = await reserve(0.01, 1, "rag_embedding");
+    const domainReservation = await reserve(0.002, 1, "domain_validation");
+    const generationReservation = await reserve(0.002, 1, "text_generation");
+    const firstEmbeddingReservation = await reserve(0.001, 1, "rag_embedding");
+    const secondEmbeddingReservation = await reserve(0.001, 1, "rag_embedding");
 
     expect(domainReservation).not.toBeNull();
     expect(generationReservation).not.toBeNull();
@@ -251,27 +251,27 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
 
     // Domain validation represents the user request. The other operations
     // are internal work performed to fulfill that same request.
-    await settleAiUsageReservation(domainReservation!, 0.1, {
+    await settleAiUsageReservation(domainReservation!, 0.002, {
       modelName: "test-model",
       countAsUserRequest: true,
     });
-    await settleAiUsageReservation(generationReservation!, 0.1, {
+    await settleAiUsageReservation(generationReservation!, 0.002, {
       modelName: "test-model",
       countAsUserRequest: false,
     });
-    await settleAiUsageReservation(firstEmbeddingReservation!, 0.01, {
+    await settleAiUsageReservation(firstEmbeddingReservation!, 0.001, {
       modelName: "text-embedding-3-small",
       inputTokens: 25,
       countAsUserRequest: false,
     });
-    await settleAiUsageReservation(secondEmbeddingReservation!, 0.01, {
+    await settleAiUsageReservation(secondEmbeddingReservation!, 0.001, {
       modelName: "text-embedding-3-small",
       inputTokens: 30,
       countAsUserRequest: false,
     });
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.actualCostUsd).toBeCloseTo(0.22, 8);
+    expect(snapshot?.actualCostUsd).toBeCloseTo(0.006, 8);
     expect(snapshot?.reservedCostUsd).toBe(0);
     expect(snapshot?.monthlyRequestsCount).toBe(1);
 
@@ -319,26 +319,26 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
   });
 
   it("makes an identical settlement idempotent and rejects a different second cost", async () => {
-    const reservation = await reserve(0.3, 1);
+    const reservation = await reserve(0.005, 1);
     expect(reservation).not.toBeNull();
 
-    await settleAiUsageReservation(reservation!, 0.2, {
+    await settleAiUsageReservation(reservation!, 0.004, {
       countAsUserRequest: true,
     });
-    await settleAiUsageReservation(reservation!, 0.2, {
+    await settleAiUsageReservation(reservation!, 0.004, {
       countAsUserRequest: true,
     });
-    await expect(settleAiUsageReservation(reservation!, 0.25)).rejects.toThrow(
+    await expect(settleAiUsageReservation(reservation!, 0.0045)).rejects.toThrow(
       "AI usage reservation was already settled with a different cost.",
     );
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.actualCostUsd).toBeCloseTo(0.2, 8);
+    expect(snapshot?.actualCostUsd).toBeCloseTo(0.004, 8);
     expect(snapshot?.monthlyRequestsCount).toBe(1);
   });
 
   it("releases a pending reservation and treats repeated release as a no-op", async () => {
-    const reservation = await reserve(0.2, 1);
+    const reservation = await reserve(0.005, 1);
     expect(reservation).not.toBeNull();
 
     await releaseAiUsageReservation(reservation!);
@@ -356,46 +356,46 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
   });
 
   it("does not allow a released reservation to be settled", async () => {
-    const reservation = await reserve(0.2, 1);
+    const reservation = await reserve(0.005, 1);
     expect(reservation).not.toBeNull();
 
     await releaseAiUsageReservation(reservation!);
-    await expect(settleAiUsageReservation(reservation!, 0.1)).rejects.toThrow(
+    await expect(settleAiUsageReservation(reservation!, 0.004)).rejects.toThrow(
       "A released AI usage reservation cannot be settled.",
     );
   });
 
   it("does not allow a settled reservation to be released", async () => {
-    const reservation = await reserve(0.2, 1);
+    const reservation = await reserve(0.005, 1);
     expect(reservation).not.toBeNull();
 
-    await settleAiUsageReservation(reservation!, 0.1);
+    await settleAiUsageReservation(reservation!, 0.004);
     await expect(releaseAiUsageReservation(reservation!)).rejects.toThrow(
       "A settled AI usage reservation cannot be released.",
     );
   });
 
   it("serializes concurrent reservations so they cannot jointly exceed the budget", async () => {
-    const results = await Promise.all([reserve(0.6, 1), reserve(0.6, 1)]);
+    const results = await Promise.all([reserve(0.006, 0.01), reserve(0.006, 0.01)]);
 
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(results.filter((result) => result === null)).toHaveLength(1);
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.6, 8);
+    expect(snapshot?.reservedCostUsd).toBeCloseTo(0.006, 8);
   });
 
   it("records actual cost above the estimate and blocks later reservations when the budget is exhausted", async () => {
-    const reservation = await reserve(0.5, 1);
+    const reservation = await reserve(0.005, 0.01);
     expect(reservation).not.toBeNull();
 
     // The provider call has already happened by settlement time, so this layer
     // records the actual cost and prevents additional reservations afterward.
-    await settleAiUsageReservation(reservation!, 1.2);
+    await settleAiUsageReservation(reservation!, 0.012);
 
     const snapshot = await getUserMonthlyUsage(testUserId!, testPeriodNow);
-    expect(snapshot?.actualCostUsd).toBeCloseTo(1.2, 8);
-    expect(await reserve(0.01, 1)).toBeNull();
+    expect(snapshot?.actualCostUsd).toBeCloseTo(0.012, 8);
+    expect(await reserve(0.001, 0.01)).toBeNull();
   });
 
   it("returns null for a user ID that does not exist", async () => {
@@ -405,11 +405,11 @@ repositoryDescribe("usage.repository (PostgreSQL integration)", () => {
     await expect(
       reserveAiUsageBudget({
         userId: missingUserId,
-        estimatedCostUsd: 0.1,
+        estimatedCostUsd: 0.001,
         monthlyBudgetUsd: 1,
         operationType: "repository_test",
         now: testPeriodNow,
       }),
-    ).resolves.toBeNull();
+    ).resolves.toMatchObject({ status: "user_not_found" });
   });
 });

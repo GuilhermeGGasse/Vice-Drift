@@ -91,6 +91,8 @@ export interface ReserveAiUsageBudgetInput {
   operationType: string;
   metadata?: Record<string, unknown>;
   now?: Date;
+
+  rollingWindowLimitUsd: number;
 }
 
 export interface SettledAiUsageDetails {
@@ -102,11 +104,15 @@ export interface SettledAiUsageDetails {
   metadata?: Record<string, unknown>;
 }
 
-interface UsageRow {
+interface UserRow {
   id: string | number;
   plan_type: string;
   monthly_requests_count: number | string;
   last_reset_date: Date | string;
+  billing_anchor_at: Date | string | null;
+}
+
+interface MonthlyUsageRow {
   request_count: number | string | null;
   budget_usd: number | string | null;
   actual_cost_usd: number | string | null;
@@ -185,41 +191,58 @@ export async function getUserMonthlyUsage(
   now = new Date(),
 ): Promise<UserMonthlyUsageSnapshot | null> {
   assertUserId(userId);
-  const periodStart = getUtcMonthStart(now);
 
-  const result = await pool.query<UsageRow>(
+  // 1) Usuário: plano, contador legado e âncora de cobrança.
+  const userResult = await pool.query<UserRow>(
     `
       SELECT
-        u.id,
-        u.plan_type,
-        u.monthly_requests_count,
-        u.last_reset_date,
-        usage.request_count,
-        usage.budget_usd,
-        usage.actual_cost_usd,
-        usage.reserved_cost_usd
-      FROM users AS u
-      LEFT JOIN user_ai_usage_monthly AS usage
-        ON usage.user_id = u.id
-       AND usage.period_start = $2::date
-      WHERE u.id = $1::bigint
+        id,
+        plan_type,
+        monthly_requests_count,
+        last_reset_date,
+        billing_anchor_at
+      FROM users
+      WHERE id = $1::bigint
+      LIMIT 1
+    `,
+    [userId],
+  );
+
+  const user = userResult.rows[0];
+  if (!user) return null;
+
+  // 2) Período calculado em TypeScript, a partir da âncora.
+  const periodStart = user.billing_anchor_at
+    ? getBillingPeriodStart(toDate(user.billing_anchor_at), now)
+    : getUtcMonthStart(now);
+
+  // 3) Uso do período (pode não existir ainda).
+  const usageResult = await pool.query<MonthlyUsageRow>(
+    `
+      SELECT
+        request_count,
+        budget_usd,
+        actual_cost_usd,
+        reserved_cost_usd
+      FROM user_ai_usage_monthly
+      WHERE user_id = $1::bigint
+        AND period_start = $2::date
       LIMIT 1
     `,
     [userId, periodStart],
   );
 
-  const row = result.rows[0];
-  if (!row) return null;
+  const usage = usageResult.rows[0];
 
   return {
-    userId: String(row.id),
-    planType: row.plan_type,
+    userId: String(user.id),
+    planType: user.plan_type,
     periodStart,
-    monthlyRequestsCount: Number(row.request_count ?? 0),
-    monthlyBudgetUsd: Number(row.budget_usd ?? 0),
-    actualCostUsd: Number(row.actual_cost_usd ?? 0),
-    reservedCostUsd: Number(row.reserved_cost_usd ?? 0),
-    lastResetDate: toDate(row.last_reset_date),
+    monthlyRequestsCount: Number(usage?.request_count ?? 0),
+    monthlyBudgetUsd: Number(usage?.budget_usd ?? 0),
+    actualCostUsd: Number(usage?.actual_cost_usd ?? 0),
+    reservedCostUsd: Number(usage?.reserved_cost_usd ?? 0),
+    lastResetDate: toDate(user.last_reset_date),
   };
 }
 
@@ -229,13 +252,12 @@ export async function getUserMonthlyUsage(
  * The reservation ID makes settlement/release idempotent and auditable.
  */
 //alterações para o controle de 6 horas de uso
-const ROLLING_AI_USAGE_WINDOW_LIMIT_USD = 0.02;
+//const ROLLING_AI_USAGE_WINDOW_LIMIT_USD = 0.02;
 const ROLLING_AI_USAGE_WINDOW_HOURS = 6;
 
 async function getRollingWindowUsageUsd(
   client: PoolClient,
   userId: string,
-  now: Date,
 ): Promise<number> {
   const result = await client.query<{ used_cost_usd: string }>(
     `
@@ -251,15 +273,10 @@ async function getRollingWindowUsageUsd(
       )::text AS used_cost_usd
       FROM user_ai_usage_events
       WHERE user_id = $1::bigint
-        AND created_at > $2::timestamptz
-        AND created_at <= $3::timestamptz
         AND status IN ('pending', 'settled')
+        AND created_at > NOW() - make_interval(hours => $2::int)
     `,
-    [
-      userId,
-      new Date(now.getTime() - ROLLING_AI_USAGE_WINDOW_HOURS * 60 * 60 * 1000),
-      now,
-    ],
+    [userId, ROLLING_AI_USAGE_WINDOW_HOURS],
   );
 
   return Number(result.rows[0]?.used_cost_usd ?? "0");
@@ -271,6 +288,7 @@ export async function reserveAiUsageBudget(
   assertUserId(input.userId);
   assertNonNegativeFinite(input.estimatedCostUsd, "estimatedCostUsd");
   assertNonNegativeFinite(input.monthlyBudgetUsd, "monthlyBudgetUsd");
+  assertNonNegativeFinite(input.rollingWindowLimitUsd, "rollingWindowLimitUsd");
 
   const operationType = input.operationType.trim();
   if (!operationType || operationType.length > 100) {
@@ -283,74 +301,72 @@ export async function reserveAiUsageBudget(
     input.monthlyBudgetUsd <= 0 ||
     input.estimatedCostUsd > input.monthlyBudgetUsd
   ) {
-    //return null;
     return { status: "monthly_budget_exceeded" };
   }
 
-  const periodStart = getUtcMonthStart(input.now ?? new Date());
+  const now = input.now ?? new Date();
   const reservationId = randomUUID();
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
 
-    // Serialize reservations per user, including across monthly boundaries.
-
-    //alterações para o controle de 6 horas de uso
-    await client.query(
+    // Serialize reservations per user, including across billing-period
+    // boundaries. The anchor is read under the lock so the period cannot
+    // change between the calculation and the reservation.
+    const userLock = await client.query<{
+      id: string | number;
+      billing_anchor_at: Date | string | null;
+    }>(
       `
-    SELECT id
-    FROM users
-    WHERE id = $1::bigint
-    FOR UPDATE
-  `,
+        SELECT id, billing_anchor_at
+        FROM users
+        WHERE id = $1::bigint
+        FOR UPDATE
+      `,
       [input.userId],
     );
-    //
 
-    // Upsert first to lock/create the monthly row and persist the latest budget.
-    // The row lock serializes concurrent reservations for the same user/month.
-    const monthlyRow = await client.query<{ user_id: string | number }>(
+    const user = userLock.rows[0];
+    if (!user) {
+      await client.query("ROLLBACK");
+      return { status: "user_not_found" };
+    }
+
+    const periodStart = user.billing_anchor_at
+      ? getBillingPeriodStart(toDate(user.billing_anchor_at), now)
+      : getUtcMonthStart(now);
+
+    // Upsert to create the period row and persist the latest budget.
+    await client.query(
       `
         INSERT INTO user_ai_usage_monthly (
           user_id,
           period_start,
           budget_usd
         )
-        SELECT u.id, $2::date, $3::numeric
-        FROM users AS u
-        WHERE u.id = $1::bigint
+        VALUES ($1::bigint, $2::date, $3::numeric)
         ON CONFLICT (user_id, period_start)
         DO UPDATE SET
           budget_usd = EXCLUDED.budget_usd,
           updated_at = NOW()
-        RETURNING user_id
       `,
       [input.userId, periodStart, input.monthlyBudgetUsd],
     );
 
-    if (!monthlyRow.rows.length) {
-      await client.query("ROLLBACK");
-      return { status: "user_not_found" };
-    }
-
-    //alterações para o controle de 6 horas de uso
-    const windowNow = input.now ?? new Date();
-
+    // Rolling window usage, using the database clock.
     const rollingWindowUsageUsd = await getRollingWindowUsageUsd(
       client,
       input.userId,
-      windowNow,
     );
 
     if (
       rollingWindowUsageUsd + input.estimatedCostUsd >
-      ROLLING_AI_USAGE_WINDOW_LIMIT_USD
+      input.rollingWindowLimitUsd
     ) {
       await client.query("COMMIT");
       return { status: "rolling_window_limit_exceeded" };
     }
-    //
 
     // This conditional update is the authoritative budget check.
     const reservationResult = await client.query<{ user_id: string | number }>(
@@ -372,28 +388,14 @@ export async function reserveAiUsageBudget(
       return { status: "monthly_budget_exceeded" };
     }
 
+    // created_at uses the column DEFAULT NOW() (database clock).
     await client.query(
       `
         INSERT INTO user_ai_usage_events (
-  id,
-  user_id,
-  period_start,
-  operation_type,
-  status,
-  reserved_cost_usd,
-  metadata,
-  created_at
-)
-VALUES (
-  $1::uuid,
-  $2::bigint,
-  $3::date,
-  $4,
-  'pending',
-  $5::numeric,
-  $6::jsonb,
-  $7::timestamptz
-)
+          id, user_id, period_start, operation_type,
+          status, reserved_cost_usd, metadata
+        )
+        VALUES ($1::uuid, $2::bigint, $3::date, $4, 'pending', $5::numeric, $6::jsonb)
       `,
       [
         reservationId,
@@ -402,8 +404,6 @@ VALUES (
         operationType,
         input.estimatedCostUsd,
         JSON.stringify(input.metadata ?? {}),
-
-        windowNow,
       ],
     );
 
@@ -446,6 +446,13 @@ export async function settleAiUsageReservation(
   try {
     await client.query("BEGIN");
 
+    if (details.countAsUserRequest === true) {
+      await client.query(
+        `SELECT id FROM users WHERE id = $1::bigint FOR UPDATE`,
+        [reservation.userId],
+      );
+    }
+
     const eventResult = await client.query<ReservationEventRow>(
       `
         SELECT id, user_id, period_start, status, reserved_cost_usd, actual_cost_usd
@@ -483,25 +490,32 @@ export async function settleAiUsageReservation(
 
     const reservedCostUsd = Number(event.reserved_cost_usd);
     const countAsUserRequest = details.countAsUserRequest === true;
-    const usageResult = await client.query(
+    const usageResult = await client.query<{ clamped: boolean }>(
       `
-        UPDATE user_ai_usage_monthly
-        SET
-          reserved_cost_usd = GREATEST(reserved_cost_usd - $3::numeric, 0),
-          actual_cost_usd = actual_cost_usd + $4::numeric,
-          request_count = request_count + CASE WHEN $5::boolean THEN 1 ELSE 0 END,
-          updated_at = NOW()
-        WHERE user_id = $1::bigint AND period_start = $2::date
-        RETURNING user_id
-      `,
-      [
-        reservation.userId,
-        reservation.periodStart,
-        reservedCostUsd,
-        actualCostUsd,
-        countAsUserRequest,
-      ],
+    WITH prev AS (
+      SELECT reserved_cost_usd AS old_reserved
+      FROM user_ai_usage_monthly
+      WHERE user_id = $1::bigint AND period_start = $2::date
+      FOR UPDATE
+    )
+    UPDATE user_ai_usage_monthly AS m
+    SET
+      reserved_cost_usd = GREATEST(m.reserved_cost_usd - $3::numeric, 0),
+      actual_cost_usd = m.actual_cost_usd + $4::numeric,
+      request_count = m.request_count + CASE WHEN $5::boolean THEN 1 ELSE 0 END,
+      updated_at = NOW()
+    FROM prev
+    WHERE m.user_id = $1::bigint AND m.period_start = $2::date
+    RETURNING (prev.old_reserved < $3::numeric) AS clamped
+  `,
+      [reservation.userId, reservation.periodStart, reservedCostUsd, actualCostUsd, countAsUserRequest],
     );
+
+    if (usageResult.rows[0]?.clamped) {
+      console.warn("AI usage reserved-cost drift detected during settle:", {
+        reservationId: reservation.reservationId,
+      });
+    }
 
     if ((usageResult.rowCount ?? 0) !== 1) {
       throw new Error("Monthly AI usage row was not found during settlement.");
@@ -643,4 +657,80 @@ export async function releaseAiUsageReservation(
   } finally {
     client.release();
   }
+}
+
+/** Lista reservas pendentes criadas há mais de `olderThanMinutes`. */
+export async function findStalePendingReservations(
+  olderThanMinutes: number,
+  limit = 100,
+): Promise<UsageReservation[]> {
+  if (!Number.isSafeInteger(olderThanMinutes) || olderThanMinutes <= 0) {
+    throw new Error("olderThanMinutes must be a positive integer.");
+  }
+
+  const result = await pool.query<ReservationEventRow>(
+    `
+      SELECT id, user_id, period_start, reserved_cost_usd
+      FROM user_ai_usage_events
+      WHERE status = 'pending'
+        AND created_at < NOW() - make_interval(mins => $1::int)
+      ORDER BY created_at
+      LIMIT $2::int
+    `,
+    [olderThanMinutes, limit],
+  );
+
+  return result.rows.map((row) => ({
+    reservationId: row.id,
+    userId: String(row.user_id),
+    periodStart: toDateOnly(row.period_start),
+    reservedCostUsd: Number(row.reserved_cost_usd),
+  }));
+}
+
+/** Liquida pela estimativa as reservas órfãs. Retorna quantas foram tratadas. */
+export async function reapStaleAiUsageReservations(
+  olderThanMinutes: number,
+): Promise<number> {
+  const stale = await findStalePendingReservations(olderThanMinutes);
+  let reaped = 0;
+
+  for (const reservation of stale) {
+    try {
+      await settleAiUsageReservation(reservation, reservation.reservedCostUsd, {
+        metadata: { reaped: true },
+      });
+      reaped++;
+    } catch (error) {
+      // Se uma liquidação real chegou primeiro, o settle rejeita; é seguro seguir.
+      console.error("Failed to reap AI usage reservation:", reservation.reservationId, error);
+    }
+  }
+
+  return reaped;
+}
+
+function addUtcMonthsClamped(base: Date, months: number): Date {
+  const year = base.getUTCFullYear();
+  const month = base.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(
+    Date.UTC(
+      year, month, Math.min(base.getUTCDate(), lastDay),
+      base.getUTCHours(), base.getUTCMinutes(), base.getUTCSeconds(),
+    ),
+  );
+}
+
+export function getBillingPeriodStart(anchor: Date, now: Date): string {
+  let months =
+    (now.getUTCFullYear() - anchor.getUTCFullYear()) * 12 +
+    (now.getUTCMonth() - anchor.getUTCMonth());
+
+  let start = addUtcMonthsClamped(anchor, months);
+  if (start > now) {
+    months -= 1;
+    start = addUtcMonthsClamped(anchor, months);
+  }
+  return start.toISOString().slice(0, 10);
 }

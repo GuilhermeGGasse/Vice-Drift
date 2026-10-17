@@ -105,6 +105,7 @@ REASON:
     metadata: {
       taskType: input.taskType,
     },
+    model: MODEL
   });
 
   let response: Awaited<
@@ -131,30 +132,36 @@ REASON:
     throw error;
   }
 
-  if (!response.usage) {
-    // Keep the reservation pending for reconciliation:
-    // the provider call succeeded, but its actual usage is unavailable.
-    throw new Error(
-      "OpenAI response did not include usage data for domain validation."
+    if (!response.usage) {
+    console.error(
+      "OpenAI response did not include usage data for domain validation; reservation left pending for the reaper.",
+      { reservationId: reservation?.reservationId },
     );
-  }
-
-  await settleOpenAiUsage(
-    reservation,
-    {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      cachedInputTokens:
-        response.usage.input_tokens_details?.cached_tokens ?? 0,
-    },
-    {
-      modelName: response.model,
-      countAsUserRequest: input.countAsUserRequest ?? true,
-      metadata: {
-        taskType: input.taskType,
-      },
+  } else {
+    try {
+      await settleOpenAiUsage(
+        reservation,
+        {
+          inputTokens: response.usage.input_tokens,
+          outputTokens: response.usage.output_tokens,
+          cachedInputTokens:
+            response.usage.input_tokens_details?.cached_tokens ?? 0,
+        },
+        {
+          modelName: response.model,
+          countAsUserRequest: input.countAsUserRequest ?? true,
+          metadata: {
+            taskType: input.taskType,
+          },
+        },
+      );
+    } catch (settleError) {
+      console.error(
+        "Failed to settle domain validation usage; reservation left pending for the reaper:",
+        { reservationId: reservation?.reservationId, settleError },
+      );
     }
-  );
+  }
 
   const output = response.output_text.trim();
 

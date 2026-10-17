@@ -36,14 +36,8 @@ const reservation: UsageReservation = {
   reservedCostUsd: 0.5,
 };
 
-function createService(netRevenueUsd = 12) {
-  const getNetMonthlyRevenueUsd = vi.fn(async () => netRevenueUsd);
-  const service = createUsageService({
-    getNetMonthlyRevenueUsd,
-    now: () => fixedNow,
-  });
-
-  return { service, getNetMonthlyRevenueUsd };
+function createService() {
+  return createUsageService({ now: () => fixedNow });
 }
 
 describe("usage.service", () => {
@@ -51,9 +45,9 @@ describe("usage.service", () => {
     vi.resetAllMocks();
   });
 
-  it("calculates the summary from simulated net revenue and existing usage", async () => {
+  it("calculates the summary from the fixed plan budget and existing usage", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(snapshot);
-    const { service, getNetMonthlyRevenueUsd } = createService(12);
+    const service = createService();
 
     const result = await service.getSummary("42");
 
@@ -64,29 +58,24 @@ describe("usage.service", () => {
       reservedCostUsd: 0.15,
       remainingBudgetUsd: 2,
     });
-    expect(getNetMonthlyRevenueUsd).toHaveBeenCalledWith({
-      userId: "42",
-      planType: "starter",
-      periodStart: "2026-10-01",
-    });
+
     expect(getUserMonthlyUsage).toHaveBeenCalledWith("42", fixedNow);
   });
 
-  it("returns null and does not query revenue when the user does not exist", async () => {
+  it("returns null when the user does not exist", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(null);
-    const { service, getNetMonthlyRevenueUsd } = createService();
+    const service = createService();
 
     await expect(service.getSummary("999")).resolves.toBeNull();
-    expect(getNetMonthlyRevenueUsd).not.toHaveBeenCalled();
   });
 
-  it("reserves budget using the simulated revenue-derived monthly budget", async () => {
+  it("reserves budget using the fixed plan budget", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(snapshot);
     vi.mocked(reserveAiUsageBudget).mockResolvedValue({
       status: "reserved",
       reservation,
     });
-    const { service } = createService(12);
+    const service = createService();
 
     const result = await service.reserve({
       userId: "42",
@@ -100,6 +89,7 @@ describe("usage.service", () => {
       reservation,
       monthlyBudgetUsd: 2.4,
     });
+
     expect(reserveAiUsageBudget).toHaveBeenCalledWith({
       userId: "42",
       estimatedCostUsd: 0.5,
@@ -116,7 +106,7 @@ describe("usage.service", () => {
       actualCostUsd: 2.1,
       reservedCostUsd: 0.2,
     });
-    const { service } = createService(12);
+    const service = createService();
 
     const result = await service.reserve({
       userId: "42",
@@ -129,6 +119,7 @@ describe("usage.service", () => {
       monthlyBudgetUsd: 2.4,
       estimatedCostUsd: 0.3,
     });
+
     expect(reserveAiUsageBudget).not.toHaveBeenCalled();
   });
 
@@ -137,7 +128,7 @@ describe("usage.service", () => {
     vi.mocked(reserveAiUsageBudget).mockResolvedValue({
       status: "monthly_budget_exceeded",
     });
-    const { service } = createService(12);
+    const service = createService();
 
     const result = await service.reserve({
       userId: "42",
@@ -152,9 +143,9 @@ describe("usage.service", () => {
     });
   });
 
-  it("reports user not found without querying revenue", async () => {
+  it("reports user not found when the user does not exist", async () => {
     vi.mocked(getUserMonthlyUsage).mockResolvedValue(null);
-    const { service, getNetMonthlyRevenueUsd } = createService();
+    const service = createService();
 
     await expect(
       service.reserve({
@@ -163,14 +154,15 @@ describe("usage.service", () => {
         operationType: "chat",
       }),
     ).resolves.toEqual({ status: "user_not_found" });
-    expect(getNetMonthlyRevenueUsd).not.toHaveBeenCalled();
+
+    expect(reserveAiUsageBudget).not.toHaveBeenCalled();
   });
 
   it.each([0, -0.1, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects invalid estimated costs (%s)",
     async (estimatedCostUsd) => {
       vi.mocked(getUserMonthlyUsage).mockResolvedValue(snapshot);
-      const { service } = createService(12);
+      const service = createService();
 
       await expect(
         service.reserve({
@@ -178,13 +170,16 @@ describe("usage.service", () => {
           estimatedCostUsd,
           operationType: "chat",
         }),
-      ).rejects.toThrow("estimatedCostUsd must be a finite, positive number.");
+      ).rejects.toThrow(
+        "estimatedCostUsd must be a finite, positive number.",
+      );
+
       expect(reserveAiUsageBudget).not.toHaveBeenCalled();
     },
   );
 
   it("delegates settlement to the repository", async () => {
-    const { service } = createService();
+    const service = createService();
     vi.mocked(settleAiUsageReservation).mockResolvedValue(undefined);
 
     await service.settle(reservation, 0.37, {
@@ -193,28 +188,23 @@ describe("usage.service", () => {
       outputTokens: 45,
     });
 
-    expect(settleAiUsageReservation).toHaveBeenCalledWith(reservation, 0.37, {
-      modelName: "test-model",
-      inputTokens: 120,
-      outputTokens: 45,
-    });
+    expect(settleAiUsageReservation).toHaveBeenCalledWith(
+      reservation,
+      0.37,
+      {
+        modelName: "test-model",
+        inputTokens: 120,
+        outputTokens: 45,
+      },
+    );
   });
 
   it("delegates reservation release to the repository", async () => {
-    const { service } = createService();
+    const service = createService();
     vi.mocked(releaseAiUsageReservation).mockResolvedValue(undefined);
 
     await service.release(reservation);
 
     expect(releaseAiUsageReservation).toHaveBeenCalledWith(reservation);
-  });
-
-  it("requires a revenue provider instead of guessing revenue from the plan price", () => {
-    expect(
-      () =>
-        createUsageService({
-          getNetMonthlyRevenueUsd: undefined as never,
-        }),
-    ).toThrow("A trusted net monthly revenue provider is required.");
   });
 });

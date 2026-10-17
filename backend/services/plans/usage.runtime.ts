@@ -1,4 +1,3 @@
-
 import { createUsageService } from "./usage.service.js";
 
 import type {
@@ -6,24 +5,55 @@ import type {
   UsageReservation,
 } from "./usage.repository.js";
 
+// A contabilização é obrigatória por padrão (fail-closed).
+// Só pode ser desligada explicitamente, e nunca em produção.
+const accountingDisabled =
+  process.env.AI_USAGE_ACCOUNTING_MODE === "disabled";
+
+if (accountingDisabled && process.env.NODE_ENV === "production") {
+  throw new Error(
+    "AI usage accounting cannot be disabled in production.",
+  );
+}
+
+const usageService = accountingDisabled
+  ? null
+  : createUsageService();
+
+// ---------------------------------------------------------------------------
+// Preços por modelo (USD por milhão de tokens)
+// ---------------------------------------------------------------------------
+
 const MODEL_PRICING = {
-  inputPerMillionTokens: 0.4,
-  cachedInputPerMillionTokens: 0.1,
-  outputPerMillionTokens: 1.6,
+  "gpt-4.1-mini": {
+    inputPerMillionTokens: 0.4,
+    cachedInputPerMillionTokens: 0.1,
+    outputPerMillionTokens: 1.6,
+  },
 } as const;
 
-const SIMULATED_NET_MONTHLY_REVENUE_USD = 12;
+type PricedModel = keyof typeof MODEL_PRICING;
 
-const isSimulationEnabled =
-  process.env.NODE_ENV === "development" &&
-  process.env.AI_USAGE_ACCOUNTING_MODE === "simulated";
+function getModelPricing(modelName: string) {
+  // A OpenAI costuma devolver snapshots (ex.: "gpt-4.1-mini-2025-04-14").
+  // Prefixos mais longos primeiro, para "gpt-4.1-mini" não cair em "gpt-4.1".
+  const key = (Object.keys(MODEL_PRICING) as PricedModel[])
+    .sort((a, b) => b.length - a.length)
+    .find(
+      (candidate) =>
+        modelName === candidate || modelName.startsWith(`${candidate}-`),
+    );
 
-const usageService = isSimulationEnabled
-  ? createUsageService({
-    getNetMonthlyRevenueUsd: async () =>
-      SIMULATED_NET_MONTHLY_REVENUE_USD,
-  })
-  : null;
+  if (!key) {
+    throw new Error(`No pricing configured for model: ${modelName}`);
+  }
+
+  return MODEL_PRICING[key];
+}
+
+// ---------------------------------------------------------------------------
+// Erros
+// ---------------------------------------------------------------------------
 
 export class AiUsageBudgetExceededError extends Error {
   readonly code = "AI_USAGE_BUDGET_EXCEEDED";
@@ -33,6 +63,7 @@ export class AiUsageBudgetExceededError extends Error {
     this.name = "AiUsageBudgetExceededError";
   }
 }
+
 export class AiUsageWindowLimitExceededError extends Error {
   readonly code = "AI_USAGE_WINDOW_LIMIT_EXCEEDED";
 
@@ -42,10 +73,16 @@ export class AiUsageWindowLimitExceededError extends Error {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Geração de texto
+// ---------------------------------------------------------------------------
+
 interface ReserveOpenAiUsageInput {
   userId: string;
   inputText: string;
   maxOutputTokens: number;
+  /** Modelo que será chamado; precisa ter preço cadastrado em MODEL_PRICING. */
+  model: string;
   operationType: string;
   metadata?: Record<string, unknown>;
 }
@@ -56,9 +93,18 @@ interface OpenAiTokenUsage {
   cachedInputTokens?: number;
 }
 
+type SettleOpenAiUsageDetails = Omit<
+  SettledAiUsageDetails,
+  "inputTokens" | "outputTokens" | "modelName"
+> & {
+  /** Modelo informado pela resposta da OpenAI; usado para precificar. */
+  modelName: string;
+};
+
 function estimateCostUsd(
   inputText: string,
   maxOutputTokens: number,
+  model: string,
 ): number {
   if (
     !Number.isSafeInteger(maxOutputTokens) ||
@@ -69,6 +115,8 @@ function estimateCostUsd(
     );
   }
 
+  const pricing = getModelPricing(model);
+
   // Conservative approximation; the API response supplies actual token usage.
   const estimatedInputTokens = Math.max(
     1,
@@ -77,10 +125,8 @@ function estimateCostUsd(
 
   const estimatedCost =
     (
-      estimatedInputTokens *
-      MODEL_PRICING.inputPerMillionTokens +
-      maxOutputTokens *
-      MODEL_PRICING.outputPerMillionTokens
+      estimatedInputTokens * pricing.inputPerMillionTokens +
+      maxOutputTokens * pricing.outputPerMillionTokens
     ) / 1_000_000;
 
   // Additional margin for uncertainty in the input-token estimate.
@@ -89,6 +135,7 @@ function estimateCostUsd(
 
 export function calculateOpenAiActualCostUsd(
   usage: OpenAiTokenUsage,
+  modelName: string,
 ): number {
   const { inputTokens, outputTokens } = usage;
 
@@ -100,6 +147,8 @@ export function calculateOpenAiActualCostUsd(
   ) {
     throw new Error("Invalid OpenAI token usage.");
   }
+
+  const pricing = getModelPricing(modelName);
 
   const cachedInputTokens = Math.min(
     inputTokens,
@@ -113,16 +162,12 @@ export function calculateOpenAiActualCostUsd(
     throw new Error("Invalid cached input token count.");
   }
 
-  const uncachedInputTokens =
-    inputTokens - cachedInputTokens;
+  const uncachedInputTokens = inputTokens - cachedInputTokens;
 
   return (
-    uncachedInputTokens *
-    MODEL_PRICING.inputPerMillionTokens +
-    cachedInputTokens *
-    MODEL_PRICING.cachedInputPerMillionTokens +
-    outputTokens *
-    MODEL_PRICING.outputPerMillionTokens
+    uncachedInputTokens * pricing.inputPerMillionTokens +
+    cachedInputTokens * pricing.cachedInputPerMillionTokens +
+    outputTokens * pricing.outputPerMillionTokens
   ) / 1_000_000;
 }
 
@@ -138,9 +183,13 @@ export async function reserveOpenAiUsage(
     estimatedCostUsd: estimateCostUsd(
       input.inputText,
       input.maxOutputTokens,
+      input.model,
     ),
     operationType: input.operationType,
-    metadata: input.metadata,
+    metadata: {
+      ...input.metadata,
+      model: input.model,
+    },
   });
 
   if (result.status === "user_not_found") {
@@ -154,8 +203,8 @@ export async function reserveOpenAiUsage(
   }
 
   if (result.status === "rolling_window_limit_exceeded") {
-  throw new AiUsageWindowLimitExceededError();
-}
+    throw new AiUsageWindowLimitExceededError();
+  }
 
   return result.reservation;
 }
@@ -163,10 +212,7 @@ export async function reserveOpenAiUsage(
 export async function settleOpenAiUsage(
   reservation: UsageReservation | null,
   usage: OpenAiTokenUsage,
-  details: Omit<
-    SettledAiUsageDetails,
-    "inputTokens" | "outputTokens"
-  > = {},
+  details: SettleOpenAiUsageDetails,
 ): Promise<void> {
   if (!reservation || !usageService) {
     return;
@@ -174,7 +220,7 @@ export async function settleOpenAiUsage(
 
   await usageService.settle(
     reservation,
-    calculateOpenAiActualCostUsd(usage),
+    calculateOpenAiActualCostUsd(usage, details.modelName),
     {
       ...details,
       inputTokens: usage.inputTokens,
@@ -196,6 +242,25 @@ export async function releaseOpenAiUsage(
 
   await usageService.release(reservation);
 }
+
+/**
+ * Liquida pela estimativa as reservas pendentes além do prazo (órfãs).
+ * O prazo precisa ser maior que o timeout das chamadas à OpenAI.
+ * Retorna quantas reservas foram tratadas.
+ */
+export async function reapStaleOpenAiUsage(
+  olderThanMinutes = 20,
+): Promise<number> {
+  if (!usageService) {
+    return 0;
+  }
+
+  return usageService.reapStale(olderThanMinutes);
+}
+
+// ---------------------------------------------------------------------------
+// Embeddings
+// ---------------------------------------------------------------------------
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
 const EMBEDDING_INPUT_PER_MILLION_TOKENS = 0.02;

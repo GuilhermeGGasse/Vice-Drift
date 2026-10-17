@@ -2,40 +2,49 @@ import { describe, expect, it } from "vitest";
 import {
   calculateMonthlyAiBudgetUsd,
   getPlanLimits,
-} from "../../services/plans/plan-limits.js";
+  PLAN_LIMITS,
+} from "../../services/plans/plan-limits";
 
 describe("plan-limits", () => {
-  it("allocates 20% of the actual net revenue to the Basic AI budget", () => {
-    expect(calculateMonthlyAiBudgetUsd("starter", 12)).toBe(2.4);
-    expect(calculateMonthlyAiBudgetUsd("starter", 20)).toBe(4);
+  it("allocates 20% of the gross reference price to the Starter AI budget", () => {
+    expect(calculateMonthlyAiBudgetUsd("starter")).toBe(2.4);
   });
 
-  it("uses actual net revenue rather than the reference list price", () => {
-    expect(getPlanLimits("starter").referenceMonthlyPriceUsd).toBe(12);
-    expect(calculateMonthlyAiBudgetUsd("starter", 10)).toBe(2);
+  it("allocates 20% of the gross reference price to the Pro AI budget", () => {
+    expect(calculateMonthlyAiBudgetUsd("pro")).toBe(5.8);
   });
 
-  it("returns a zero budget when net revenue is zero", () => {
-    expect(calculateMonthlyAiBudgetUsd("starter", 0)).toBe(0);
-    expect(calculateMonthlyAiBudgetUsd("free", 0)).toBe(0);
+  it("assigns a zero AI budget to the Free plan", () => {
+    expect(calculateMonthlyAiBudgetUsd("free")).toBe(0);
   });
 
-  it("rounds the budget to four decimal places", () => {
-    expect(calculateMonthlyAiBudgetUsd("starter", 1.234567)).toBe(0.2469);
-  });
-
-  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
-    "rejects invalid net revenue: %s",
-    (revenue) => {
-      expect(() => calculateMonthlyAiBudgetUsd("starter", revenue)).toThrow(
-        "Net monthly revenue must be a finite, non-negative number.",
+  it("keeps plan prices and budget percentages consistent with the policy", () => {
+    for (const plan of Object.values(PLAN_LIMITS)) {
+      expect(plan.monthlyAiBudgetUsd).toBe(
+        Number(
+          (plan.referenceMonthlyPriceUsd * plan.aiBudgetPercentage).toFixed(4),
+        ),
       );
-    },
-  );
+    }
+  });
+
+  it("exposes the expected reference prices and budget percentages", () => {
+    expect(getPlanLimits("starter")).toEqual({
+      referenceMonthlyPriceUsd: 12,
+      aiBudgetPercentage: 0.2,
+      monthlyAiBudgetUsd: 2.4,
+    });
+
+    expect(getPlanLimits("pro")).toEqual({
+      referenceMonthlyPriceUsd: 29,
+      aiBudgetPercentage: 0.2,
+      monthlyAiBudgetUsd: 5.8,
+    });
+  });
 
   it("rejects an unknown plan instead of silently applying another plan's policy", () => {
-    expect(() => calculateMonthlyAiBudgetUsd("enterprise", 100)).toThrow(
-      "Unsupported plan type: enterprise",
+    expect(() => calculateMonthlyAiBudgetUsd("unknown")).toThrow(
+      "Unsupported plan type: unknown",
     );
   });
 });
