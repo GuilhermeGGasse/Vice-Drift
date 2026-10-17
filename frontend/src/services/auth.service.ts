@@ -8,6 +8,9 @@ import type {
   LoginResponse,
   RegisterInput,
   RegisterResponse,
+  ResetPasswordInput,
+  ResetPasswordResponse,
+  ForgotPasswordInput,
 } from "@/types/auth";
 
 export async function login(
@@ -34,6 +37,24 @@ export async function register(
   );
 }
 
+export async function resetPassword(
+  input: ResetPasswordInput
+): Promise<ResetPasswordResponse> {
+  return apiRequest<ResetPasswordResponse>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function getCurrentUser(): Promise<AuthUser> {
   return apiRequest<AuthUser>("/auth/me");
+}
+
+export async function forgotPassword(
+  input: ForgotPasswordInput
+): Promise<unknown> {
+  return apiRequest<unknown>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }

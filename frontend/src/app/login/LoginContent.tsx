@@ -130,6 +130,15 @@ export default function LoginContent() {
             />
           </div>
 
+                    <div className="-mt-2 text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-zinc-500 transition hover:text-zinc-300"
+            >
+              Forgot your password?
+            </Link>
+          </div>
+
           {error && (
             <div className="rounded-lg border border-red-900 bg-red-950/30 px-4 py-3 text-sm text-red-300">
               {error}

@@ -26,3 +26,16 @@ export interface RegisterResponse {
   user: AuthUser;
   token: string;
 }
+
+export interface ResetPasswordInput {
+  token: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
+}
+
+export interface ForgotPasswordInput {
+  email: string;
+}

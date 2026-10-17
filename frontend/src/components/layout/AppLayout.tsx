@@ -27,7 +27,9 @@ export default function AppLayout({
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/checkout/success" ||
-    pathname === "/checkout/cancel";
+    pathname === "/checkout/cancel" ||
+    pathname === "/reset-password" ||
+    pathname === "/forgot-password";
 
   useEffect(() => {
     if (
