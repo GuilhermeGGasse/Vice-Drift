@@ -13,6 +13,12 @@ import {
   resetPassword,
 } from "./password-reset.service.js";
 
+import {
+  resendEmailVerification,
+  sendEmailVerification,
+  verifyEmail,
+} from "./email-verification.service.js";
+
 interface RegisterBody {
   email: string;
   password: string;
@@ -72,15 +78,12 @@ export async function authRoutes(
               : undefined,
         });
 
-        const token = fastify.jwt.sign({
-          userId: user.id,
-          email: user.email,
-          planType: 'free', // ou o valor real obtido do banco
-        });
+        await sendEmailVerification(user);
 
         return reply.status(201).send({
+          message: "Registration successful. Please check your email to verify your account.",
           user,
-          token,
+          emailVerificationRequired: true,
         });
       } catch (error) {
         request.log.error(error);
@@ -128,17 +131,23 @@ export async function authRoutes(
           token,
         });
       } catch (error) {
+        if (error instanceof Error && error.message === "EMAIL_NOT_VERIFIED") {
+          return reply.status(403).send({
+            error: "Email verification required.",
+            code: "EMAIL_NOT_VERIFIED",
+          });
+        }
+
         request.log.error(error);
 
         return reply.status(401).send({
-          error:
-            "Invalid email or password.",
+          error: "Invalid email or password.",
         });
       }
     }
   );
 
-  
+
   fastify.post<{ Body: ForgotPasswordBody }>(
     "/auth/forgot-password",
     async (request, reply) => {
@@ -207,6 +216,76 @@ export async function authRoutes(
 
         return reply.status(500).send({
           error: "Failed to reset password.",
+        });
+      }
+    },
+  );
+
+  interface VerifyEmailBody {
+    token: string;
+  }
+
+  fastify.post<{ Body: VerifyEmailBody }>(
+    "/auth/verify-email",
+    async (request, reply) => {
+      const token = request.body?.token;
+
+      if (typeof token !== "string" || !token.trim()) {
+        return reply.status(400).send({
+          error: "Verification token is required.",
+        });
+      }
+
+      try {
+        const verified = await verifyEmail(token);
+
+        if (!verified) {
+          return reply.status(400).send({
+            error: "Invalid, expired, or already used verification token.",
+          });
+        }
+
+        return reply.status(200).send({
+          message: "Email verified successfully. You can now log in.",
+        });
+      } catch (error) {
+        request.log.error(error);
+
+        return reply.status(500).send({
+          error: "Failed to verify email.",
+        });
+      }
+    },
+  );
+
+
+  interface ResendVerificationBody {
+    email: string;
+  }
+
+  fastify.post<{ Body: ResendVerificationBody }>(
+    "/auth/resend-verification",
+    async (request, reply) => {
+      const email = request.body?.email;
+
+      if (typeof email !== "string" || !email.trim()) {
+        return reply.status(400).send({
+          error: "Email is required.",
+        });
+      }
+
+      try {
+        await resendEmailVerification(email);
+
+        return reply.status(200).send({
+          message:
+            "If an unverified account exists for this email, verification instructions will be sent.",
+        });
+      } catch (error) {
+        request.log.error(error);
+
+        return reply.status(500).send({
+          error: "Failed to request email verification.",
         });
       }
     },

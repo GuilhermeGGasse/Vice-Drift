@@ -13,6 +13,7 @@ export interface UserRecord {
   name: string | null;
   createdAt: Date;
   updatedAt: Date;
+  emailVerifiedAt: Date | null;
 }
 
 export interface CreateUserInput {
@@ -38,7 +39,8 @@ export async function createUser(
         password_hash,
         name,
         created_at,
-        updated_at
+        updated_at,
+        email_verified_at
     `,
     [
       input.email,
@@ -61,7 +63,8 @@ export async function findUserByEmail(
         password_hash,
         name,
         created_at,
-        updated_at
+        updated_at,
+        email_verified_at
       FROM users
       WHERE email = $1
     `,
@@ -86,7 +89,8 @@ export async function findUserById(
         password_hash,
         name,
         created_at,
-        updated_at
+        updated_at,
+        email_verified_at
       FROM users
       WHERE id = $1
     `,
@@ -124,5 +128,6 @@ function mapRowToUser(
     name: row.name,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    emailVerifiedAt: row.email_verified_at
   };
 }

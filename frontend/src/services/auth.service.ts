@@ -11,6 +11,8 @@ import type {
   ResetPasswordInput,
   ResetPasswordResponse,
   ForgotPasswordInput,
+  VerifyEmailInput,
+  VerifyEmailResponse,
 } from "@/types/auth";
 
 export async function login(
@@ -54,6 +56,15 @@ export async function forgotPassword(
   input: ForgotPasswordInput
 ): Promise<unknown> {
   return apiRequest<unknown>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function verifyEmail(
+  input: VerifyEmailInput
+): Promise<VerifyEmailResponse> {
+  return apiRequest<VerifyEmailResponse>("/auth/verify-email", {
     method: "POST",
     body: JSON.stringify(input),
   });

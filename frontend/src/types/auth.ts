@@ -39,3 +39,11 @@ export interface ResetPasswordResponse {
 export interface ForgotPasswordInput {
   email: string;
 }
+
+export interface VerifyEmailInput {
+  token: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
+}
