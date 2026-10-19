@@ -257,3 +257,44 @@ export async function processStripeWebhookEvent(
         client.release();
     }
 }
+
+export interface UserStripeSubscription {
+    stripeSubscriptionId: string;
+    status: StripeSubscriptionStatus;
+    cancelAtPeriodEnd: boolean;
+}
+
+export async function findUserStripeSubscription(
+    userId: string,
+): Promise<UserStripeSubscription | null> {
+    validateUserId(userId);
+
+    const result = await pool.query<{
+        stripe_subscription_id: string | null;
+        status: StripeSubscriptionStatus;
+        cancel_at_period_end: boolean;
+    }>(
+        `
+        SELECT
+            stripe_subscription_id,
+            status,
+            cancel_at_period_end
+        FROM user_subscriptions
+        WHERE user_id = $1::bigint
+        LIMIT 1
+        `,
+        [userId],
+    );
+
+    const row = result.rows[0];
+
+    if (!row || !row.stripe_subscription_id) {
+        return null;
+    }
+
+    return {
+        stripeSubscriptionId: row.stripe_subscription_id,
+        status: row.status,
+        cancelAtPeriodEnd: row.cancel_at_period_end,
+    };
+}

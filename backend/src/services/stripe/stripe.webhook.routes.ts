@@ -88,7 +88,7 @@ function getSubscriptionSnapshot(
             ? subscription.customer
             : subscription.customer.id;
 
-        return {
+    return {
         userId: subscription.metadata?.userId || null,
         customerId,
         subscriptionId: subscription.id,
@@ -137,9 +137,18 @@ export async function stripeWebhookRoutes(
                 signature,
                 env.STRIPE_WEBHOOK_SECRET,
             );
+
         } catch (error) {
             request.log.warn(
-                { error },
+                {
+                    error: error instanceof Error
+                        ? {
+                            name: error.name,
+                            message: error.message,
+                            stack: error.stack,
+                        }
+                        : String(error),
+                },
                 "Stripe webhook signature verification failed.",
             );
 

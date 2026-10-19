@@ -4,6 +4,10 @@ import { requireAuth } from "../../../services/auth/auth.guard.js";
 import { stripe } from "./stripe.client.js";
 import { STRIPE_PRICE_IDS } from "./stripe.config.js";
 
+import {
+  findUserStripeSubscription,
+} from "./stripe.repository.js";
+
 interface CreateCheckoutBody {
   plan: "starter" | "pro";
 }
@@ -49,7 +53,7 @@ export async function stripeRoutes(
           },
           success_url:
             `${process.env.FRONTEND_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: 
+          cancel_url:
             `${process.env.FRONTEND_URL}/checkout/cancel?plan=${plan}`,
         });
 
@@ -78,5 +82,67 @@ export async function stripeRoutes(
         });
       }
     }
+  );
+
+  fastify.post(
+    "/stripe/cancel-subscription",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      try {
+        const userId = request.user.userId;
+
+        const subscription =
+          await findUserStripeSubscription(userId);
+
+        if (!subscription) {
+          return reply.status(404).send({
+            error: "No subscription found for this account.",
+          });
+        }
+
+        if (
+          subscription.status !== "active" &&
+          subscription.status !== "trialing"
+        ) {
+          return reply.status(409).send({
+            error: "This subscription cannot be canceled.",
+          });
+        }
+
+        if (subscription.cancelAtPeriodEnd) {
+          return reply.status(200).send({
+            message: "Subscription cancellation is already scheduled.",
+            cancelAtPeriodEnd: true,
+          });
+        }
+
+        const updatedSubscription =
+          await stripe.subscriptions.update(
+            subscription.stripeSubscriptionId,
+            {
+              cancel_at_period_end: true,
+            },
+          );
+
+        return reply.status(200).send({
+          message: "Subscription cancellation scheduled.",
+          cancelAtPeriodEnd:
+            updatedSubscription.cancel_at_period_end,
+          /*currentPeriodEnd:
+            updatedSubscription.current_period_end,*/
+        });
+      } catch (error) {
+        request.log.error(
+          { err: error },
+          "Failed to schedule subscription cancellation",
+        );
+
+        return reply.status(502).send({
+          error: "Unable to schedule subscription cancellation.",
+        });
+      }
+    },
   );
 }
