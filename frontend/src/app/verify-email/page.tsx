@@ -1,53 +1,56 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { verifyEmail } from "@/services/auth.service";
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const token = searchParams.get("token");
+  const planParam = searchParams.get("plan");
+
+  const selectedPlan =
+    planParam === "starter" || planParam === "pro"
+      ? planParam
+      : null;
 
   const verificationStarted = useRef(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (verificationStarted.current) {
+    if (!token || verificationStarted.current) {
       return;
     }
 
     verificationStarted.current = true;
 
-    const urlToken = new URLSearchParams(
-      window.location.search
-    ).get("token");
-
-    if (!urlToken) {
-      setLoading(false);
-      setError(
-        "This email verification link is invalid or incomplete."
-      );
-      return;
-    }
-
-    const token = urlToken;
+    const verificationToken = token;
 
     async function verify() {
       try {
         const response = await verifyEmail({
-          token,
+          token: verificationToken,
         });
 
         if (response.message) {
           setSuccess(true);
 
           setTimeout(() => {
-            router.push("/login");
+            if (selectedPlan) {
+              router.push(`/login?plan=${selectedPlan}`);
+            } else {
+              router.push("/login");
+            }
           }, 2000);
+        } else {
+          setError("Failed to verify your email.");
         }
       } catch (error) {
         setError(
@@ -61,7 +64,34 @@ export default function VerifyEmailPage() {
     }
 
     verify();
-  }, [router]);
+  }, [router, token, selectedPlan]);
+
+  if (!token) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6">
+        <div className="w-full max-w-sm text-center">
+          <p className="text-sm text-zinc-500">
+            ViceDrift
+          </p>
+
+          <h1 className="mt-3 text-3xl font-semibold">
+            Verification failed
+          </h1>
+
+          <p className="mt-4 text-sm leading-6 text-red-300">
+            This email verification link is invalid or incomplete.
+          </p>
+
+          <Link
+            href="/login"
+            className="mt-8 inline-flex rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-black transition hover:bg-zinc-200"
+          >
+            Back to sign in
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
@@ -122,5 +152,31 @@ export default function VerifyEmailPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center px-6">
+          <div className="w-full max-w-sm text-center">
+            <p className="text-sm text-zinc-500">
+              ViceDrift
+            </p>
+
+            <h1 className="mt-3 text-3xl font-semibold">
+              Verifying email
+            </h1>
+
+            <p className="mt-4 text-sm leading-6 text-zinc-400">
+              Please wait while we verify your email address.
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <VerifyEmailContent />
+    </Suspense>
   );
 }

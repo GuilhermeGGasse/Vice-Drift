@@ -2,31 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
-import { useAuth } from "@/contexts/AuthContext";
 import { register } from "@/services/auth.service";
 
-import { useSearchParams } from "next/navigation";
-import { createCheckoutSession } from "@/services/stripe.service";
-
 export default function RegisterContent() {
-  const router = useRouter();
-
   const searchParams = useSearchParams();
-
-  const { login } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(
-    null
-  );
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
@@ -42,32 +32,21 @@ export default function RegisterContent() {
       setLoading(true);
       setError(null);
 
+      const planParam = searchParams.get("plan");
+
+      const selectedPlan =
+        planParam === "starter" || planParam === "pro"
+          ? planParam
+          : undefined;
+
       await register({
         name: name.trim() || undefined,
         email,
         password,
-      });
-      /*
-      await login({
-        email,
-        password,
+        plan: selectedPlan,
       });
 
-      router.push("/");*/
-      await login({
-        email,
-        password,
-      });
-
-      const selectedPlan = searchParams.get("plan");
-
-      if (selectedPlan === "starter" || selectedPlan === "pro") {
-        const { url } = await createCheckoutSession(selectedPlan);
-        window.location.assign(url);
-        return;
-      }
-
-      router.push("/");
+      setSuccess(true);
     } catch (error) {
       setError(
         error instanceof Error
@@ -77,6 +56,39 @@ export default function RegisterContent() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (success) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6">
+        <div className="w-full max-w-sm text-center">
+          <p className="text-sm text-zinc-500">
+            ViceDrift
+          </p>
+
+          <h1 className="mt-3 text-3xl font-semibold">
+            Check your email
+          </h1>
+
+          <p className="mt-4 text-sm leading-6 text-zinc-400">
+            Your account was created successfully. Please check your email
+            and click the verification link to activate your account.
+          </p>
+
+          <p className="mt-3 text-sm leading-6 text-zinc-500">
+            After verifying your email, you can sign in and continue with
+            your selected plan.
+          </p>
+
+          <Link
+            href="/login"
+            className="mt-8 inline-flex rounded-lg border border-zinc-800 bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:border-zinc-700"
+          >
+            Go to sign in
+          </Link>
+        </div>
+      </main>
+    );
   }
 
   return (

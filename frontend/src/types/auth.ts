@@ -15,6 +15,7 @@ export interface RegisterInput {
   email: string;
   password: string;
   name?: string;
+  plan?: "starter" | "pro";
 }
 
 export interface LoginResponse {

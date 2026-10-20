@@ -33,10 +33,10 @@ const navigation = [
     label: "Screenplays",
     href: "/screenplays",
   },
-  /*{
-    label: "Media",
-    href: "/media",
-  },*/
+  {
+    label: "Settings",
+    href: "/settings",
+  },
 ];
 
 export default function Sidebar() {
@@ -85,7 +85,7 @@ export default function Sidebar() {
             </Link>
           );
         })}
-  
+
       </nav>
 
       <div className="absolute bottom-6 left-4 right-4 border-t border-zinc-800 pt-4">
