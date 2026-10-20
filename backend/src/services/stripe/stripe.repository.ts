@@ -298,3 +298,85 @@ export async function findUserStripeSubscription(
         cancelAtPeriodEnd: row.cancel_at_period_end,
     };
 }
+
+export type SubscriptionOverviewPlanType = "free" | PaidPlanType;
+
+export interface UserSubscriptionOverview {
+    planType: SubscriptionOverviewPlanType;
+    status: StripeSubscriptionStatus | null;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+}
+
+/**
+ * Returns the authenticated user's current billing state.
+ * The users.plan_type value is authoritative for whether the account is paid:
+ * canceled historical subscription rows may remain in user_subscriptions.
+ */
+export async function findUserSubscriptionOverview(
+    userId: string,
+): Promise<UserSubscriptionOverview | null> {
+    validateUserId(userId);
+
+    const result = await pool.query<{
+        user_plan_type: SubscriptionOverviewPlanType;
+        subscription_plan_type: PaidPlanType | null;
+        status: StripeSubscriptionStatus | null;
+        current_period_end: Date | string | null;
+        cancel_at_period_end: boolean | null;
+        stripe_subscription_id: string | null;
+    }>(
+        `
+        SELECT
+            u.plan_type AS user_plan_type,
+            s.plan_type AS subscription_plan_type,
+            s.status,
+            s.current_period_end,
+            s.cancel_at_period_end,
+            s.stripe_subscription_id
+        FROM users u
+        LEFT JOIN user_subscriptions s
+            ON s.user_id = u.id
+        WHERE u.id = $1::bigint
+        LIMIT 1
+        `,
+        [userId],
+    );
+
+    const row = result.rows[0];
+
+    if (!row) {
+        return null;
+    }
+
+    if (row.user_plan_type === "free") {
+        return {
+            planType: "free",
+            status: null,
+            currentPeriodEnd: null,
+            cancelAtPeriodEnd: false,
+        };
+    }
+
+    if (
+        (row.user_plan_type !== "starter" && row.user_plan_type !== "pro") ||
+        !row.stripe_subscription_id ||
+        !row.status
+    ) {
+        throw new Error(
+            "User has a paid plan without a matching Stripe subscription record.",
+        );
+    }
+
+    const currentPeriodEnd =
+        row.current_period_end === null
+            ? null
+            : new Date(row.current_period_end).toISOString();
+
+    return {
+        planType: row.user_plan_type,
+        status: row.status,
+        currentPeriodEnd,
+        cancelAtPeriodEnd: row.cancel_at_period_end ?? false,
+    };
+}

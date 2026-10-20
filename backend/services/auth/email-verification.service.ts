@@ -15,6 +15,7 @@ const EMAIL_VERIFICATION_TOKEN_EXPIRATION_HOURS = 24;
 
 export async function sendEmailVerification(
   user: { id: string; email: string; name: string | null },
+  plan?: "starter" | "pro",
 ): Promise<void> {
   const rawToken = randomBytes(EMAIL_VERIFICATION_TOKEN_BYTES).toString("hex");
 
@@ -36,6 +37,10 @@ export async function sendEmailVerification(
 
   const verificationUrl = new URL("/verify-email", env.FRONTEND_URL);
   verificationUrl.searchParams.set("token", rawToken);
+
+  if (plan === "starter" || plan === "pro") {
+    verificationUrl.searchParams.set("plan", plan);
+  }
 
   const safeVerificationUrl = escapeHtml(verificationUrl.toString());
   const greeting = user.name

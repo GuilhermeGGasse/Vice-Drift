@@ -23,6 +23,7 @@ interface RegisterBody {
   email: string;
   password: string;
   name?: string;
+  plan?: "starter" | "pro";
 }
 
 interface LoginBody {
@@ -48,6 +49,7 @@ export async function authRoutes(
       const email = request.body?.email;
       const password = request.body?.password;
       const name = request.body?.name;
+      const plan = request.body?.plan;
 
       if (
         typeof email !== "string" ||
@@ -68,6 +70,16 @@ export async function authRoutes(
           error: "Name must be a string.",
         });
       }
+      if (
+        plan !== undefined &&
+        plan !== "starter" &&
+        plan !== "pro"
+      ) {
+        return reply.status(400).send({
+          error: "Plan must be either starter or pro.",
+        });
+      }
+
       try {
         const user = await registerUser({
           email: email.trim(),
@@ -78,7 +90,7 @@ export async function authRoutes(
               : undefined,
         });
 
-        await sendEmailVerification(user);
+        await sendEmailVerification(user, plan);
 
         return reply.status(201).send({
           message: "Registration successful. Please check your email to verify your account.",

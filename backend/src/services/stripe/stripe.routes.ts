@@ -6,6 +6,7 @@ import { STRIPE_PRICE_IDS } from "./stripe.config.js";
 
 import {
   findUserStripeSubscription,
+  findUserSubscriptionOverview,
 } from "./stripe.repository.js";
 
 interface CreateCheckoutBody {
@@ -82,6 +83,36 @@ export async function stripeRoutes(
         });
       }
     }
+  );
+
+  fastify.get(
+    "/stripe/subscription",
+    {
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      try {
+        const userId = request.user.userId;
+        const overview = await findUserSubscriptionOverview(userId);
+
+        if (!overview) {
+          return reply.status(404).send({
+            error: "User account not found.",
+          });
+        }
+
+        return reply.status(200).send(overview);
+      } catch (error) {
+        request.log.error(
+          { err: error },
+          "Failed to retrieve subscription overview",
+        );
+
+        return reply.status(500).send({
+          error: "Unable to retrieve subscription information.",
+        });
+      }
+    },
   );
 
   fastify.post(
