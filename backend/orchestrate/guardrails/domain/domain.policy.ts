@@ -22,7 +22,7 @@ Clearly unrelated requests such as programming, recipes, politics,
 unrelated mathematics, or other external subjects are out_of_domain.
 `.trim(),
 
-  research: `
+ /* research: `
 This task is specifically for researching GTA 6.
 
 The task itself establishes GTA 6 as the default research domain.
@@ -34,6 +34,58 @@ not explicitly repeat "GTA 6".
 
 If the user clearly introduces an unrelated subject, classify it as
 out_of_domain.
+`.trim(), */
+
+  research: `
+This task is specifically for researching GTA 6.
+
+The task itself establishes GTA 6 as the default research domain,
+even when the user does not explicitly mention "GTA 6".
+
+Default GTA 6 context:
+
+- Treat GTA 6 as the default subject when the user asks about
+  game news, updates, recent developments, gameplay, mechanics,
+  characters, locations, vehicles, story elements, activities,
+  or other game-related topics.
+
+- Apply this rule to natural requests in any language,
+  including Portuguese and English.
+
+- Examples of requests that should be classified as in_domain:
+  "novidades do jogo"
+  "novidades do game"
+  "o que há de novo no jogo?"
+  "atualizações do jogo"
+  "game updates"
+  "gameplay updates"
+  "gameplay mechanics"
+
+- The user does not need to explicitly mention "GTA 6".
+  Words and expressions such as "jogo", "game", "gameplay",
+  "novidades", and "updates" may refer to GTA 6 when
+  interpreted in the context of this research task.
+
+Explicitly different domains:
+
+- If the user explicitly requests research about another game,
+  such as Dark Souls, Minecraft, or Terraria, classify it
+  as out_of_domain.
+
+- Clearly unrelated requests, such as recipes, politics,
+  unrelated academic assignments, or programming tasks,
+  remain out_of_domain.
+
+- Do not accept unrelated requests merely because the
+  information could theoretically be useful to a content creator.
+
+Use the user's actual request and available conversation context
+to distinguish an implicit GTA 6 request from an explicitly
+unrelated subject.
+
+If the request is too vague to determine whether it concerns
+game-related research, and the available context does not
+clarify its purpose, classify it as ambiguous.
 `.trim(),
 
   idea_generation: `
