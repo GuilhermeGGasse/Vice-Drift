@@ -9,8 +9,6 @@ import {
 
 import { createProject } from "../../domains/projects/project.repository.js";
 
-import { findUserSubscriptionOverview } from "../../src/services/stripe/stripe.repository.js";
-
 import {
   hashPassword,
   verifyPassword,
@@ -144,12 +142,6 @@ export async function loginUser(
 
   if (!user.emailVerifiedAt) {
     throw new Error("EMAIL_NOT_VERIFIED");
-  }
-
-  const subscription = await findUserSubscriptionOverview(user.id);
-
-  if (!subscription || subscription.planType === "free") {
-    throw new Error("SUBSCRIPTION_REQUIRED");
   }
 
   return {

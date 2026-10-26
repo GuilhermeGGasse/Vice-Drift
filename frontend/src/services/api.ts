@@ -50,18 +50,23 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     let message = "API request failed.";
+    let code: string | undefined;
 
     try {
       const data = await response.json();
 
-      if (data?.error) {
-        message = data.error;
-      }
+      if (data?.error) message = data.error;
+      if (data?.code) code = data.code;
     } catch {
-      // Mantém a mensagem padrão.
+      // Mantém os valores padrão.
     }
 
-    throw new Error(message);
+    const error = new Error(message) as Error & {
+      code?: string;
+    };
+
+    error.code = code;
+    throw error;
   }
 
   if (response.status === 204) {

@@ -26,6 +26,9 @@ export default function LoginContent() {
   const [error, setError] =
     useState<string | null>(null);
 
+  const [subscriptionRequired, setSubscriptionRequired] =
+    useState(false);
+
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
   ) {
@@ -34,6 +37,7 @@ export default function LoginContent() {
     try {
       setLoading(true);
       setError(null);
+      setSubscriptionRequired(false);
 
       /*
       await login({
@@ -57,11 +61,23 @@ export default function LoginContent() {
 
       router.push("/");
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to sign in."
-      );
+      const code =
+        error instanceof Error && "code" in error
+          ? error.code
+          : undefined;
+
+      if (code === "SUBSCRIPTION_REQUIRED") {
+        setSubscriptionRequired(true);
+        setError(
+          "An active subscription is required. Choose a plan to continue."
+        );
+      } else {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to sign in."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -130,7 +146,7 @@ export default function LoginContent() {
             />
           </div>
 
-                    <div className="-mt-2 text-right">
+          <div className="-mt-2 text-right">
             <Link
               href="/forgot-password"
               className="text-sm text-zinc-500 transition hover:text-zinc-300"
@@ -143,6 +159,19 @@ export default function LoginContent() {
             <div className="rounded-lg border border-red-900 bg-red-950/30 px-4 py-3 text-sm text-red-300">
               {error}
             </div>
+          )}
+
+          {subscriptionRequired && (
+            <Link
+              href={
+                process.env.NODE_ENV === "development"
+                  ? "http://localhost:3001/#cta"
+                  : "https://vicedrift.com/#cta"
+              }
+              className="block w-full rounded-lg bg-white px-4 py-2.5 text-center text-sm font-medium text-black transition hover:bg-zinc-200"
+            >
+              Choose a plan
+            </Link>
           )}
 
           <button

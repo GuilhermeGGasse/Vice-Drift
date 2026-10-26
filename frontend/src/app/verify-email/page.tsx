@@ -43,11 +43,11 @@ function VerifyEmailContent() {
           setSuccess(true);
 
           setTimeout(() => {
-            if (selectedPlan) {
-              router.push(`/login?plan=${selectedPlan}`);
-            } else {
-              router.push("/login");
-            }
+            window.location.assign(
+              process.env.NODE_ENV === "development"
+                ? "http://localhost:3001/#cta"
+                : "https://vicedrift.com/#cta"
+            );
           }, 2000);
         } else {
           setError("Failed to verify your email.");
