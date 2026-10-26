@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import { getRecentActivity } from "./activity.service.js";
 
@@ -10,7 +11,7 @@ export async function activityRoutes(
   fastify.get(
     "/activity/recent",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {

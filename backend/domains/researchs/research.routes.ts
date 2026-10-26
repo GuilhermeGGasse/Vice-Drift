@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import {
   createAndProcessResearch,
@@ -36,7 +37,7 @@ export async function researchRoutes(
   }>(
     "/projects/:projectId/research",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -65,7 +66,7 @@ export async function researchRoutes(
   }>(
     "/research",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const projectId =
@@ -164,7 +165,7 @@ export async function researchRoutes(
   }>(
     "/research/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const { id } =
@@ -203,7 +204,7 @@ export async function researchRoutes(
   }>(
     "/research/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const { id } =

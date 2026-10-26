@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import {
   createProjectService,
@@ -28,7 +29,7 @@ export async function projectRoutes(
   fastify.post<{ Body: CreateProjectBody }>(
     "/projects",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const name = request.body?.name;
@@ -71,7 +72,7 @@ export async function projectRoutes(
   fastify.get(
     "/projects",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -93,7 +94,7 @@ export async function projectRoutes(
   fastify.get<{ Params: ProjectParams }>(
     "/projects/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -125,7 +126,7 @@ export async function projectRoutes(
   }>(
     "/projects/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const name = request.body?.name;
@@ -181,7 +182,7 @@ export async function projectRoutes(
   fastify.delete<{ Params: ProjectParams }>(
     "/projects/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {

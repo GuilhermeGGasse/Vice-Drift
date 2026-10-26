@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import {
   createIdeaService,
@@ -63,7 +64,7 @@ export async function ideaRoutes(
   fastify.post<{ Body: CreateIdeaBody }>(
     "/ideas",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const projectId = request.body?.projectId;
@@ -136,7 +137,7 @@ export async function ideaRoutes(
   fastify.post<{ Body: GenerateIdeaBody }>(
     "/ideas/generate",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const projectId = request.body?.projectId;
@@ -258,7 +259,7 @@ export async function ideaRoutes(
   fastify.get<{ Params: IdeaParams }>(
     "/ideas/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -287,7 +288,7 @@ export async function ideaRoutes(
   fastify.get<{ Params: ProjectParams }>(
     "/projects/:projectId/ideas",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -313,7 +314,7 @@ export async function ideaRoutes(
   }>(
     "/ideas/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -359,7 +360,7 @@ export async function ideaRoutes(
   fastify.delete<{ Params: IdeaParams }>(
     "/ideas/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {

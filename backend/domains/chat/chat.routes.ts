@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import {
   chatService,
@@ -30,7 +31,7 @@ export async function chatRoutes(
   fastify.post<{ Body: ChatRequest }>(
     "/chat",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const message = request.body?.message;
@@ -175,7 +176,7 @@ export async function chatRoutes(
   fastify.get(
     "/chat/conversations",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -205,7 +206,7 @@ export async function chatRoutes(
   }>(
     "/chat/conversations/:id/messages",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -248,7 +249,7 @@ export async function chatRoutes(
   }>(
     "/chat/conversations/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const { id } = request.params;
@@ -323,7 +324,7 @@ export async function chatRoutes(
   }>(
     "/chat/conversations/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const { id } = request.params;

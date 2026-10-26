@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../services/auth/auth.guard.js";
+import { requireActiveSubscription } from "../../services/auth/subscription.guard.js";
 
 import {
   createScreenplayService,
@@ -58,7 +59,7 @@ export async function screenplayRoutes(
   fastify.post<{ Body: CreateScreenplayBody }>(
     "/screenplays",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const projectId = request.body?.projectId;
@@ -130,7 +131,7 @@ export async function screenplayRoutes(
   fastify.post<{ Body: GenerateScreenplayBody }>(
     "/screenplays/generate",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const projectId = request.body?.projectId;
@@ -242,7 +243,7 @@ export async function screenplayRoutes(
   fastify.get<{ Params: ScreenplayParams }>(
     "/screenplays/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -274,7 +275,7 @@ export async function screenplayRoutes(
   fastify.get<{ Params: ProjectParams }>(
     "/projects/:projectId/screenplays",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
@@ -304,7 +305,7 @@ export async function screenplayRoutes(
   }>(
     "/screenplays/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       const {
@@ -378,7 +379,7 @@ export async function screenplayRoutes(
   fastify.delete<{ Params: ScreenplayParams }>(
     "/screenplays/:id",
     {
-      preHandler: requireAuth,
+      preHandler: [requireAuth, requireActiveSubscription],
     },
     async (request, reply) => {
       try {
