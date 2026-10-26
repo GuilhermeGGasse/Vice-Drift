@@ -10,6 +10,10 @@ import {
 import { useRouter } from "next/navigation";
 
 import { getAllProjects } from "@/services/project.service";
+import {
+  createCheckoutSession,
+  type CheckoutPlan,
+} from "@/services/stripe.service";
 import type { Project } from "@/types/project";
 
 import { formatUpdatedAt } from "@/utils/date";
@@ -84,6 +88,11 @@ export default function HomePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [checkoutPlan, setCheckoutPlan] =
+    useState<CheckoutPlan | null>(null);
+  const [checkoutError, setCheckoutError] =
+    useState<string | null>(null);
 
   const [activity, setActivity] =
     useState<ActivityItem[]>([]);
@@ -98,6 +107,23 @@ export default function HomePage() {
 
   const [assistantPrompt, setAssistantPrompt] =
     useState("");
+
+  async function handleChoosePlan(plan: CheckoutPlan) {
+    try {
+      setCheckoutPlan(plan);
+      setCheckoutError(null);
+
+      const session = await createCheckoutSession(plan);
+      window.location.href = session.url;
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error
+          ? error.message
+          : "Unable to start checkout. Please try again."
+      );
+      setCheckoutPlan(null);
+    }
+  }
 
   function handleAssistantSubmit(
     event: FormEvent<HTMLFormElement>
@@ -119,11 +145,14 @@ export default function HomePage() {
     async function loadProjects() {
       try {
         setError(null);
+        setErrorCode(null);
 
         const data = await getAllProjects();
 
         setProjects(data);
       } catch (error) {
+        const requestError = error as Error & { code?: string };
+        setErrorCode(requestError.code ?? null);
         setError(
           error instanceof Error
             ? error.message
@@ -183,7 +212,41 @@ export default function HomePage() {
 
         {error && (
           <div className="mb-8 rounded-lg border border-red-900 bg-red-950/30 px-4 py-3 text-sm text-red-300">
-            {error}
+            <p>{error}</p>
+
+            {errorCode === "SUBSCRIPTION_REQUIRED" && (
+              <div className="mt-4">
+                <p className="mb-3 text-sm text-zinc-300">
+                  Choose a plan to continue using ViceDrift.
+                </p>
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleChoosePlan("starter")}
+                    disabled={checkoutPlan !== null}
+                    className="rounded-lg bg-fuchsia-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-fuchsia-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {checkoutPlan === "starter" ? "Redirecting..." : "Choose Starter"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleChoosePlan("pro")}
+                    disabled={checkoutPlan !== null}
+                    className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {checkoutPlan === "pro" ? "Redirecting..." : "Choose Pro"}
+                  </button>
+                </div>
+
+                {checkoutError && (
+                  <p className="mt-3 text-sm text-red-300" role="alert">
+                    {checkoutError}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         )}
 
