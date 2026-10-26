@@ -150,6 +150,16 @@ export async function authRoutes(
           });
         }
 
+        if (
+          error instanceof Error &&
+          error.message === "SUBSCRIPTION_REQUIRED"
+        ) {
+          return reply.status(403).send({
+            error: "An active subscription is required to access ViceDrift.",
+            code: "SUBSCRIPTION_REQUIRED",
+          });
+        }
+
         request.log.error(error);
 
         return reply.status(401).send({
