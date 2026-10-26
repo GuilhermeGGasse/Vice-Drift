@@ -19,6 +19,10 @@ export default function ProjectsPage() {
   const [creating, setCreating] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(
+    null
+  );
+  const [deleting, setDeleting] = useState(false);
 
   async function loadProjects() {
     try {
@@ -78,7 +82,7 @@ export default function ProjectsPage() {
     }
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(id: string): Promise<boolean> {
     try {
       setError(null);
 
@@ -89,12 +93,34 @@ export default function ProjectsPage() {
           (project) => project.id !== id
         )
       );
+
+      return true;
     } catch (error) {
       setError(
         error instanceof Error
           ? error.message
           : "Failed to delete project."
       );
+
+      return false;
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!projectToDelete) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+
+      const deleted = await handleDelete(projectToDelete.id);
+
+      if (deleted) {
+        setProjectToDelete(null);
+      }
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -177,7 +203,7 @@ export default function ProjectsPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    handleDelete(project.id)
+                    setProjectToDelete(project)
                   }
                   className="rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:border-red-900 hover:text-red-400"
                 >
@@ -188,6 +214,60 @@ export default function ProjectsPage() {
           </div>
         )}
       </div>
+
+      {projectToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-project-title"
+        >
+          <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6">
+            <h2
+              id="delete-project-title"
+              className="text-lg font-semibold text-white"
+            >
+              Delete project?
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-zinc-400">
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-zinc-200">
+                {projectToDelete.name}
+              </span>
+              ?
+            </p>
+
+            <p className="mt-2 text-sm leading-6 text-zinc-500">
+              This action cannot be undone.
+            </p>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setProjectToDelete(null)
+                }
+                disabled={deleting}
+                className="rounded-lg border border-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="rounded-lg bg-red-900 px-4 py-2.5 text-sm font-medium text-red-100 transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting
+                  ? "Deleting..."
+                  : "Delete project"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

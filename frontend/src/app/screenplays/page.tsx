@@ -258,7 +258,7 @@ export default function ScreenplaysPage() {
               disabled={isSubmitting || projects.length === 0}
               className="rounded-lg bg-fuchsia-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-fuchsia-400 disabled:opacity-50"
             >
-              {isSubmitting ? "Creating..." : "Create Screenplay"}
+              {isSubmitting ? "Creating..." : "Generate Screenplay"}
             </button>
           </form>
         </section>

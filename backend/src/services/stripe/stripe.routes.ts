@@ -3,9 +3,9 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../../../services/auth/auth.guard.js";
 import { stripe } from "./stripe.client.js";
 import { STRIPE_PRICE_IDS } from "./stripe.config.js";
+import { scheduleSubscriptionCancellation } from "./cancellation-scheduling.service.js";
 
 import {
-  findUserStripeSubscription,
   findUserSubscriptionOverview,
 } from "./stripe.repository.js";
 
@@ -115,63 +115,59 @@ export async function stripeRoutes(
     },
   );
 
+
   fastify.post(
     "/stripe/cancel-subscription",
-    {
-      preHandler: requireAuth,
-    },
+    { preHandler: requireAuth },
     async (request, reply) => {
       try {
-        const userId = request.user.userId;
+        const result = await scheduleSubscriptionCancellation({
+          userId: request.user.userId,
+        });
 
-        const subscription =
-          await findUserStripeSubscription(userId);
-
-        if (!subscription) {
-          return reply.status(404).send({
-            error: "No subscription found for this account.",
-          });
-        }
-
-        if (
-          subscription.status !== "active" &&
-          subscription.status !== "trialing"
-        ) {
-          return reply.status(409).send({
-            error: "This subscription cannot be canceled.",
-          });
-        }
-
-        if (subscription.cancelAtPeriodEnd) {
-          return reply.status(200).send({
-            message: "Subscription cancellation is already scheduled.",
-            cancelAtPeriodEnd: true,
-          });
-        }
-
-        const updatedSubscription =
-          await stripe.subscriptions.update(
-            subscription.stripeSubscriptionId,
-            {
-              cancel_at_period_end: true,
-            },
-          );
-
-        return reply.status(200).send({
-          message: "Subscription cancellation scheduled.",
-          cancelAtPeriodEnd:
-            updatedSubscription.cancel_at_period_end,
-          /*currentPeriodEnd:
-            updatedSubscription.current_period_end,*/
+        return reply.code(200).send({
+          message: result.alreadyScheduled
+            ? "Subscription cancellation is already scheduled."
+            : "Subscription cancellation scheduled.",
+          cancelAtPeriodEnd: result.cancelAtPeriodEnd,
         });
       } catch (error) {
+        if (error instanceof Error) {
+          if (error.message === "User account not found.") {
+            return reply.code(404).send({
+              message: error.message,
+            });
+          }
+
+          if (error.message === "No subscription found for this account.") {
+            return reply.code(404).send({
+              message: error.message,
+            });
+          }
+
+          if (error.message === "This subscription cannot be canceled.") {
+            return reply.code(409).send({
+              message: error.message,
+            });
+          }
+
+          if (
+            error.message ===
+            "Stripe did not confirm the cancellation schedule."
+          ) {
+            return reply.code(502).send({
+              message: "Could not confirm the subscription cancellation.",
+            });
+          }
+        }
+
         request.log.error(
           { err: error },
           "Failed to schedule subscription cancellation",
         );
 
-        return reply.status(502).send({
-          error: "Unable to schedule subscription cancellation.",
+        return reply.code(500).send({
+          message: "Failed to schedule subscription cancellation.",
         });
       }
     },
