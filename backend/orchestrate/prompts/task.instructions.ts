@@ -41,6 +41,27 @@ const TASK_INSTRUCTIONS: Record<
 
   DESCRIPTION:
   <description>
+
+  EDITORIAL STYLE:
+- Write in a natural, human, and conversational style appropriate
+  to the target platform and audience.
+- Avoid generic promotional language, catalog-like descriptions,
+  and repetitive marketing clichés.
+- Balance factual information with personality and editorial
+  appeal. Serious topics can remain informative without sounding
+  stiff or overly formal.
+- Adapt the tone, pacing, and wording to the content format,
+  such as Instagram carousels, Reels, tutorials, or analysis posts.
+- Vary sentence structure and presentation angles across ideas
+  instead of relying on repetitive templates.
+- Use enthusiasm selectively and naturally. Avoid exaggerated
+  hype unless the topic and intended tone genuinely call for it.
+- Make captions and slide text engaging, clear, and easy to read
+  on social media, without sacrificing useful information.
+- Preserve all existing factual accuracy and grounding requirements.
+  Never invent product specifications, prices, release dates,
+  official statements, or other factual details to improve
+  engagement.
   `.trim(),
 
   screenplay_generation: `
